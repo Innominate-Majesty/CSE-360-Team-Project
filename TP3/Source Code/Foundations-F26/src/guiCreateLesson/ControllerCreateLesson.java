@@ -1,6 +1,8 @@
 package guiCreateLesson;
 
 import entityClasses.LessonsLearned;
+import guiCreateLesson.ModelCreateLesson.AIAssistAction;
+import javafx.application.Platform;
 import javafx.stage.Stage;
 
 /*******
@@ -20,6 +22,7 @@ import javafx.stage.Stage;
  * @author Krithik Duraisamy
  *
  * @version 1.0         2026-10-23 Initial version after MVC refactoring
+ * @version 1.1			2026-11-28 Added AI assistance
  *
  */
 
@@ -177,5 +180,111 @@ public class ControllerCreateLesson {
 
 		// Closes the completed Create Lesson form
 		formStage.close();
+	}
+	
+	/******
+	 *
+	 * <p> Method: handleAIAssist() </p>
+	 *
+	 * <p> Description: Validates that prompt context exists, disables AI buttons
+	 * during the request, delegates the asynchronous AI call to ModelCreateLesson,
+	 * and updates ViewCreateLesson on the JavaFX Application Thread. </p>
+	 *
+	 * @param formStage window containing the Create Lesson form
+	 * @param action AI assistance mode requested by the contributor
+	 * @param targetField form field selected for AI focus or application
+	 * @param title current lesson title text
+	 * @param category current lesson category text
+	 * @param problemDescription current problem description text
+	 * @param solution current solution text
+	 * @param whatWasDone current experience "what was done" text
+	 * @param howItWasDone current experience "how it was done" text
+	 * @param teamEffort current experience "team effort" text
+	 * @param contributorNotes optional prompt or notes entered by the contributor
+	 *
+	 */
+	protected static void handleAIAssist(
+			Stage formStage,
+			AIAssistAction action,
+			String targetField,
+			String title,
+			String category,
+			String problemDescription,
+			String solution,
+			String whatWasDone,
+			String howItWasDone,
+			String teamEffort,
+			String contributorNotes) {
+
+		boolean hasAnyContext = hasText(title)
+				|| hasText(category)
+				|| hasText(problemDescription)
+				|| hasText(solution)
+				|| hasText(whatWasDone)
+				|| hasText(howItWasDone)
+				|| hasText(teamEffort)
+				|| hasText(contributorNotes);
+
+		if (!hasAnyContext) {
+			ViewCreateLesson.showMessage(
+					formStage,
+					"AI Assistant Warning",
+					"Please enter a topic, rough notes, or any existing field text first, "
+					+ "or type your details manually in the form.",
+					true);
+			return;
+		}
+
+		ViewCreateLesson.setAILoadingState(
+				true,
+				"Working (" + action.getLabel() + ", max 5s)...");
+
+		ModelCreateLesson.requestAIAssistance(
+				action,
+				targetField,
+				title,
+				category,
+				problemDescription,
+				solution,
+				whatWasDone,
+				howItWasDone,
+				teamEffort,
+				contributorNotes,
+				response -> Platform.runLater(() -> {
+					ViewCreateLesson.setAILoadingState(false, "");
+
+					if (response == null || !response.isSuccessful()) {
+						String warning = (response == null || response.getErrorMessage().isBlank())
+								? "AI assistance is currently unavailable. You can still enter any remaining information manually."
+								: response.getErrorMessage();
+
+						ViewCreateLesson.showMessage(
+								formStage,
+								"AI Assistant Warning",
+								warning,
+								true);
+						return;
+					}
+
+					ViewCreateLesson.displayAISuggestion(
+							action,
+							targetField,
+							response.getGeneratedText());
+				}));
+	}
+
+	/******
+	 *
+	 * <p> Method: hasText() </p>
+	 *
+	 * <p> Description: Checks whether a string is non-null and contains at least
+	 * one non-whitespace character. </p>
+	 *
+	 * @param value text value to check
+	 * @return true when non-blank text is present
+	 *
+	 */
+	private static boolean hasText(String value) {
+		return value != null && !value.isBlank();
 	}
 }

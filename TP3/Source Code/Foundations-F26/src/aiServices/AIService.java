@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 
 /******
@@ -38,6 +39,58 @@ public class AIService {
 			.connectTimeout(CONNECT_TIMEOUT)
 			.build();
 
+	/******
+	 *
+	 * <p> Method: execute() </p>
+	 *
+	 * <p> Description: Executes an AIRequest using AIConfig and returns a
+	 * structured AIResponse. </p>
+	 *
+	 * @param request specifies the AIRequest to send
+	 * @return an AIResponse containing either generated text or a readable error
+	 *
+	 */
+	
+	public static AIResponse execute(AIRequest request) {
+		if (request == null) {
+			return AIResponse.failure("AI request could not be created.");
+		}
+
+		try {
+			AIConfig config = AIConfig.load();
+			if (!config.isConfigured()) {
+				return AIResponse.failure(
+						"AI assistant is not configured yet (missing API key). "
+						+ "You can still enter and edit all lesson details manually.");
+			}
+
+			String generated = sendRequest(
+					config.getApiKey(),
+					config.getServiceUrl(),
+					config.getModel(),
+					request.getSystemPrompt(),
+					request.getUserPrompt());
+
+			return AIResponse.success(generated);
+		} catch (HttpTimeoutException e) {
+			return AIResponse.failure(
+					"The AI request took longer than 5 seconds and was canceled. "
+					+ "Please try again or enter your lesson details manually.");
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return AIResponse.failure(
+					"The AI request was interrupted. "
+					+ "You can continue entering lesson details manually.");
+		} catch (IOException e) {
+			return AIResponse.failure(
+					"Unable to reach the AI service due to a network or service issue ("
+					+ truncate(e.getMessage(), 140)
+					+ "). You can still enter your lesson details manually.");
+		} catch (IllegalArgumentException e) {
+			return AIResponse.failure(e.getMessage());
+		}
+	}
+	
 	/******
 	 *
 	 * <p> Method: sendRequest() </p>
