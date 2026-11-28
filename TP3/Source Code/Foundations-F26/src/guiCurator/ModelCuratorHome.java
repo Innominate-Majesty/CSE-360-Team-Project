@@ -3,6 +3,7 @@ package guiCurator;
 import database.Database;
 import entityClasses.LessonsLearnedList;
 import entityClasses.LessonsLearned;
+import entityClasses.ExperiencesList;
 import entityClasses.User;
 import java.util.ArrayList;
 import java.util.List;
@@ -187,6 +188,35 @@ public class ModelCuratorHome {
 			throw new SecurityException(
 					"Only a Curator can change lesson publication status.");
 		}
+	}
+	
+	/******
+	 * 
+	 * <p> Method: getLessonById() </p>
+	 * 
+	 * <p> Description: Retrieves the lesson associated with the specified database ID. </p>
+	 * 
+	 * @param lessonId unique identifier of the requested lesson
+	 * @return matching lesson, or null when the lesson does not exist
+	 * 
+	 */
+	protected static LessonsLearned getLessonById(int lessonId) {
+		return theDatabase.getLessonById(lessonId);
+	}
+	
+	/******
+	 * 
+	 * <p> Method: getExperiencesByLesson() </p>
+	 * 
+	 * <p> Description: Retrieves the experiences associated with the lesson with the specified
+	 * database ID. </p>
+	 * 
+	 * @param lessonId unique identifier of the requested lesson
+	 * @return ExperiencesList, or null when the lesson does not exist
+	 * 
+	 */
+	protected static ExperiencesList getExperiencesByLesson(int lessonId) {
+		return theDatabase.getAllExperiencesForLesson(lessonId);
 	}
 
 }

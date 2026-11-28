@@ -4,6 +4,8 @@ import java.util.List;
 
 import entityClasses.LessonsLearned;
 import entityClasses.LessonsLearnedList;
+import guiCuratorFunctions.ControllerCuratorFunctions;
+import guiUpdateLesson.ControllerUpdateLesson;
 import aiServices.SearchSuggestionService;
 import javafx.application.Platform;
 
@@ -233,6 +235,59 @@ public class ControllerCuratorHome {
 			ViewCuratorHome.showStatus(exception.getMessage(), true);
 		}
 	}
+	
+	/**********
+     * <p> Method: handleOpenCuratorFunctions() </p>
+     * 
+     * <p> Description: Delegates the selected lesson to the Curator Functions MVC
+     * package and connects its Update and Delete callbacks. </p>
+     * 
+     * @param lesson lesson selected from Contributor Home
+     * 
+     */
+    protected static void handleOpenCuratorFunctions() {
+        LessonsLearned lesson = ViewCuratorHome.getSelectedLesson();
+        
+    	if (lesson == null) return;
+        int lessonId = lesson.getLessonId();
+        ControllerCuratorFunctions.displayLessonDetails(ViewCuratorHome.theStage,
+        		ViewCuratorHome.theUser,
+        		lesson.getLessonId(),
+        		() -> openUpdateLesson(lessonId),
+        		ControllerCuratorHome::performRefreshLessons);
+    }
+    
+    /**********
+     * <p> Method: openUpdateLesson() </p>
+     * 
+     * <p> Description: Opens the Update Lesson MVC package and returns to Lesson
+     * Details when the contributor cancels the update. </p>
+     * 
+     * @param lessonId unique identifier of the selected lesson
+     * 
+     */
+    private static void openUpdateLesson(int lessonId) {
+        ControllerUpdateLesson.displayUpdateLesson(
+                ViewCuratorHome.theStage,
+                ViewCuratorHome.theUser,
+                lessonId,
+                ControllerCuratorHome::performRefreshLessons,
+                () -> reopenLessonDetails(lessonId));
+    }
+    
+    /**********
+     * <p> Method: reopenLessonDetails() </p>
+     * 
+     * <p> Description: Reloads and displays a lesson after the Update form closes. </p>
+     * 
+     * @param lessonId unique identifier of the lesson to reload
+     * 
+     */
+    private static void reopenLessonDetails(int lessonId) {
+        LessonsLearned lesson =
+                ModelCuratorHome.getLessonById(lessonId);
+        if (lesson != null) handleOpenCuratorFunctions();
+    }
 
 	/**********
 	 * <p> Method: performUpdate() </p>

@@ -123,6 +123,7 @@ public class ViewCuratorHome {
 	protected static Label label_LessonsTitle = new Label("LESSONS TO REVIEW");
 	protected static Button button_RefreshLessons = new Button("Refresh");
 	protected static Button button_Publish = new Button("Publish");
+	protected static Button button_Details = new Button("Details");
 	protected static Label label_Status = new Label();
 	protected static VBox box_Lessons = new VBox(8);
 	protected static ScrollPane scroll_Lessons = new ScrollPane(box_Lessons);
@@ -324,6 +325,13 @@ public class ViewCuratorHome {
 		button_Publish.setOnAction(
 				(_) -> ControllerCuratorHome.performTogglePublication());
 		
+		// Opens details pane and allows lock/unlock and experience insights
+		setupButtonUI(button_Details, "Helvetica", 12, 130, Pos.CENTER, 460, 105);
+		stylePrimaryButton(button_Details);
+		button_Details.setDisable(true);
+		button_Details.setOnAction(
+				(_) -> ControllerCuratorHome.handleOpenCuratorFunctions());
+		
 		// Configures the search field; pressing Enter runs the search
 		field_Search.setPromptText("Search lessons by title, author, or category");
 		field_Search.setLayoutX(30);
@@ -392,6 +400,7 @@ public class ViewCuratorHome {
 				label_LessonsTitle,
 				button_RefreshLessons,
 				button_Publish,
+				button_Details,
 				field_Search,
 				button_Search,
 				button_ClearSearch,
@@ -422,6 +431,8 @@ public class ViewCuratorHome {
 		selectedLessonCard = null;
 		button_Publish.setText("Publish");
 		button_Publish.setDisable(true);
+		button_Details.setText("Details");
+		button_Details.setDisable(true);
 
 		// Displays an empty state when there are no lessons to review
 		if (lessons == null || lessons.isEmpty()) {
@@ -554,9 +565,11 @@ public class ViewCuratorHome {
 	protected static void setSelectedLesson(LessonsLearned lesson) {
 		selectedLesson = lesson;
 		button_Publish.setDisable(lesson == null);
+		button_Details.setDisable(lesson == null);
 
 		if (lesson == null) {
 			button_Publish.setText("Publish");
+			button_Details.setText("Details");
 			return;
 		}
 
