@@ -326,7 +326,7 @@ public class ViewCuratorHome {
 				(_) -> ControllerCuratorHome.performTogglePublication());
 		
 		// Opens details pane and allows lock/unlock and experience insights
-		setupButtonUI(button_Details, "Helvetica", 12, 130, Pos.CENTER, 460, 105);
+		setupButtonUI(button_Details, "Helvetica", 12, 130, Pos.CENTER, 300, 105);
 		stylePrimaryButton(button_Details);
 		button_Details.setDisable(true);
 		button_Details.setOnAction(
