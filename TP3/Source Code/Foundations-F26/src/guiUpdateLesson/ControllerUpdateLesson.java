@@ -4,6 +4,8 @@ import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
 import entityClasses.User;
+import guiUpdateLesson.ModelUpdateLesson.AIAssistAction;
+import javafx.application.Platform;
 import javafx.stage.Stage;
 
 /*******
@@ -258,5 +260,110 @@ public class ControllerUpdateLesson {
 
 		// Closes the completed Update Lesson form
 		formStage.close();
+	}
+	
+	/******
+	 *
+	 * <p> Method: handleAIAssist() </p>
+	 *
+	 * <p> Description: Validates that prompt context exists, sets AI loading
+	 * state on ViewUpdateLesson, delegates the async AI call to ModelUpdateLesson,
+	 * and displays either the suggestion or a warning dialog on the FX thread. </p>
+	 *
+	 * @param formStage window containing the Update Lesson form
+	 * @param action AI assistance mode requested by the contributor
+	 * @param targetField form field selected for AI focus or application
+	 * @param title current lesson title text
+	 * @param category current lesson category text
+	 * @param problemDescription current problem description text
+	 * @param solution current solution text
+	 * @param whatWasDone current experience "what was done" text
+	 * @param howItWasDone current experience "how it was done" text
+	 * @param teamEffort current experience "team effort" text
+	 * @param contributorNotes optional prompt or notes from the contributor
+	 *
+	 */
+	protected static void handleAIAssist(
+			Stage formStage,
+			AIAssistAction action,
+			String targetField,
+			String title,
+			String category,
+			String problemDescription,
+			String solution,
+			String whatWasDone,
+			String howItWasDone,
+			String teamEffort,
+			String contributorNotes) {
+
+		boolean hasAnyContext = hasText(title)
+				|| hasText(category)
+				|| hasText(problemDescription)
+				|| hasText(solution)
+				|| hasText(whatWasDone)
+				|| hasText(howItWasDone)
+				|| hasText(teamEffort)
+				|| hasText(contributorNotes);
+
+		if (!hasAnyContext) {
+			ViewUpdateLesson.showMessage(
+					formStage,
+					"AI Assistant Warning",
+					"Please enter a topic, rough notes, or any existing field text first, "
+					+ "or edit your details manually in the form.",
+					true);
+			return;
+		}
+
+		ViewUpdateLesson.setAILoadingState(
+				true,
+				"Working (" + action.getLabel() + ", max 5s)...");
+
+		ModelUpdateLesson.requestAIAssistance(
+				action,
+				targetField,
+				title,
+				category,
+				problemDescription,
+				solution,
+				whatWasDone,
+				howItWasDone,
+				teamEffort,
+				contributorNotes,
+				response -> Platform.runLater(() -> {
+					ViewUpdateLesson.setAILoadingState(false, "");
+
+					if (response == null || !response.isSuccessful()) {
+						String warning = (response == null || response.getErrorMessage().isBlank())
+								? "AI assistance is currently unavailable. You can still enter or edit any remaining information manually."
+								: response.getErrorMessage();
+
+						ViewUpdateLesson.showMessage(
+								formStage,
+								"AI Assistant Warning",
+								warning,
+								true);
+						return;
+					}
+
+					ViewUpdateLesson.displayAISuggestion(
+							action,
+							targetField,
+							response.getGeneratedText());
+				}));
+	}
+
+	/******
+	 *
+	 * <p> Method: hasText() </p>
+	 *
+	 * <p> Description: Returns true when a string is non-null and non-blank. </p>
+	 *
+	 * @param value text string to check
+	 * @return true if non-blank text exists
+	 *
+	 */
+	private static boolean hasText(String value) {
+		return value != null && !value.isBlank();
 	}
 }

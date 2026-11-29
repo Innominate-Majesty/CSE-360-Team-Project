@@ -3,8 +3,11 @@ package guiUpdateLesson;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
+import guiUpdateLesson.ModelUpdateLesson.AIAssistAction;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -50,6 +53,36 @@ public class ViewUpdateLesson {
 
 	// Defines the form border color
 	private static final String BORDER_COLOR = "#CAD7D0";
+	
+	// Target field options available in the AI Assistant selector
+	private static final String FIELD_TITLE = "Title";
+	private static final String FIELD_CATEGORY = "Category";
+	private static final String FIELD_PROBLEM = "Problem Description";
+	private static final String FIELD_SOLUTION = "Solution";
+	private static final String FIELD_WHAT_WAS_DONE = "What Was Done";
+	private static final String FIELD_HOW_IT_WAS_DONE = "How It Was Done";
+	private static final String FIELD_TEAM_EFFORT = "Team Effort";
+
+	// Form controls referenced by AI Assistant helpers
+	private static TextField titleField;
+	private static TextField categoryField;
+	private static TextArea problemArea;
+	private static TextArea solutionArea;
+	private static TextArea whatWasDoneArea;
+	private static TextArea howItWasDoneArea;
+	private static TextArea teamEffortArea;
+
+	// AI Assistant controls
+	private static ComboBox<String> targetFieldCombo;
+	private static TextField aiNotesField;
+	private static TextArea aiSuggestionArea;
+	private static Label aiStatusLabel;
+	private static Button writeBtn;
+	private static Button brainstormBtn;
+	private static Button examplesBtn;
+	private static Button improveBtn;
+	private static Button applyBtn;
+	private static Button appendBtn;
 
 	/******
 	 *
@@ -110,29 +143,31 @@ public class ViewUpdateLesson {
 		// Creates the form-section headings
 		Label lessonHeading = createSectionLabel("LESSON DETAILS");
 		Label experienceHeading = createSectionLabel("EXPERIENCE");
+		Label aiHeading = createSectionLabel("AI ASSISTANT");
 
 		// Creates and populates the Lesson Details controls
-		TextField title = new TextField(lesson.getTitle());
-		TextField category = new TextField(lesson.getCategory());
+		
+		titleField = new TextField(lesson.getTitle());
+		categoryField = new TextField(lesson.getCategory());
 		TextField author = new TextField(lesson.getAuthor());
-		TextArea problem = createTextArea("Describe the problem or situation", 2);
-		TextArea solution = createTextArea("Describe the solution or lesson learned", 2);
-		problem.setText(lesson.getProblemDescription());
-		solution.setText(lesson.getSolution());
+		problemArea = createTextArea("Describe the problem or situation", 2);
+		solutionArea = createTextArea("Describe the solution or lesson learned", 2);
+		problemArea.setText(lesson.getProblemDescription());
+		solutionArea.setText(lesson.getSolution());
 		author.setEditable(false);
 
 		// Creates the Experience controls
 		ComboBox<Integer> experienceId = new ComboBox<>();
 		TextField time = new TextField();
-		TextArea whatWasDone = createTextArea("What was done?", 2);
-		TextArea howItWasDone = createTextArea("How was it done?", 2);
-		TextArea teamEffort = createTextArea("How did the team contribute?", 2);
+		whatWasDoneArea = createTextArea("What was done?", 2);
+		howItWasDoneArea = createTextArea("How was it done?", 2);
+		teamEffortArea = createTextArea("How did the team contribute?", 2);
 		experienceId.setPromptText("Select an Experience");
 		time.setPromptText("Hours spent");
 
 		// Styles the Lesson and Experience controls
-		styleTextField(title);
-		styleTextField(category);
+		styleTextField(titleField);
+		styleTextField(categoryField);
 		styleTextField(author);
 		styleTextField(time);
 		styleComboBox(experienceId);
@@ -143,16 +178,16 @@ public class ViewUpdateLesson {
 
 		// Applies the existing Lesson locking behavior
 		if (lesson.isTitleLocked()) {
-			lockField(title);
+			lockField(titleField);
 		}
 		if (lesson.isCategoryLocked()) {
-			lockField(category);
+			lockField(categoryField);
 		}
 		if (lesson.isProblemDescriptionLocked()) {
-			lockField(problem);
+			lockField(problemArea);
 		}
 		if (lesson.isSolutionLocked()) {
-			lockField(solution);
+			lockField(solutionArea);
 		}
 
 		// Adds every associated Experience ID to the selector
@@ -167,9 +202,9 @@ public class ViewUpdateLesson {
 				experienceId.getValue(),
 				lesson.getLessonId(),
 				time,
-				whatWasDone,
-				howItWasDone,
-				teamEffort));
+				whatWasDoneArea,
+				howItWasDoneArea,
+				teamEffortArea));
 
 		// Selects the first Experience or disables unavailable controls
 		if (!experienceId.getItems().isEmpty()) {
@@ -178,32 +213,109 @@ public class ViewUpdateLesson {
 					experienceId.getValue(),
 					lesson.getLessonId(),
 					time,
-					whatWasDone,
-					howItWasDone,
-					teamEffort);
+					whatWasDoneArea,
+					howItWasDoneArea,
+					teamEffortArea);
 		} else {
 			experienceId.setPromptText("No Experiences available");
 			experienceId.setDisable(true);
 			time.setDisable(true);
-			whatWasDone.setDisable(true);
-			howItWasDone.setDisable(true);
-			teamEffort.setDisable(true);
+			whatWasDoneArea.setDisable(true);
+			howItWasDoneArea.setDisable(true);
+			teamEffortArea.setDisable(true);
 		}
 
 		// Adds the headings and controls to the form
 		grid.add(heading, 0, 0, 2, 1);
 		grid.add(lessonHeading, 0, 1, 2, 1);
-		addFormRow(grid, "Title", title, 2);
-		addFormRow(grid, "Category", category, 3);
+		addFormRow(grid, "Title", titleField, 2);
+		addFormRow(grid, "Category", categoryField, 3);
 		addFormRow(grid, "Author", author, 4);
-		addFormRow(grid, "Problem Description", problem, 5);
-		addFormRow(grid, "Solution", solution, 6);
+		addFormRow(grid, "Problem Description", problemArea, 5);
+		addFormRow(grid, "Solution", solutionArea, 6);
 		grid.add(experienceHeading, 0, 7, 2, 1);
 		addFormRow(grid, "Experience ID", experienceId, 8);
 		addFormRow(grid, "Time Spent (hours)", time, 9);
-		addFormRow(grid, "What Was Done", whatWasDone, 10);
-		addFormRow(grid, "How It Was Done", howItWasDone, 11);
-		addFormRow(grid, "Team Effort", teamEffort, 12);
+		addFormRow(grid, "What Was Done", whatWasDoneArea, 10);
+		addFormRow(grid, "How It Was Done", howItWasDoneArea, 11);
+		addFormRow(grid, "Team Effort", teamEffortArea, 12);
+
+		// Builds the AI Assistant section at the bottom of the Update Lesson form
+		grid.add(aiHeading, 0, 13, 2, 1);
+
+		targetFieldCombo = new ComboBox<>(FXCollections.observableArrayList(
+				FIELD_TITLE,
+				FIELD_CATEGORY,
+				FIELD_PROBLEM,
+				FIELD_SOLUTION,
+				FIELD_WHAT_WAS_DONE,
+				FIELD_HOW_IT_WAS_DONE,
+				FIELD_TEAM_EFFORT));
+		targetFieldCombo.setValue(FIELD_SOLUTION);
+		targetFieldCombo.setPrefWidth(455);
+		targetFieldCombo.setStyle(
+				"-fx-background-color: white;"
+				+ "-fx-border-color: " + BORDER_COLOR + ";"
+				+ "-fx-border-radius: 8;"
+				+ "-fx-background-radius: 8;");
+		addFormRow(grid, "Target Field", targetFieldCombo, 14);
+
+		aiNotesField = new TextField();
+		aiNotesField.setPromptText("Optional topic, focus area, or prompt for AI...");
+		styleTextField(aiNotesField);
+		addFormRow(grid, "AI Prompt / Notes", aiNotesField, 15);
+
+		writeBtn = new Button("Write Draft");
+		brainstormBtn = new Button("Brainstorm");
+		examplesBtn = new Button("Create Examples");
+		improveBtn = new Button("Improve Lesson");
+		styleSecondaryButton(writeBtn);
+		styleSecondaryButton(brainstormBtn);
+		styleSecondaryButton(examplesBtn);
+		styleSecondaryButton(improveBtn);
+
+		aiStatusLabel = new Label("");
+		aiStatusLabel.setStyle(
+				"-fx-font-family: 'Helvetica';"
+				+ "-fx-font-size: 11;"
+				+ "-fx-font-weight: bold;"
+				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
+
+		HBox aiButtonsRow = new HBox(8, writeBtn, brainstormBtn, examplesBtn, improveBtn);
+		aiButtonsRow.setAlignment(Pos.CENTER_LEFT);
+
+		aiSuggestionArea = createTextArea(
+				"AI suggestions appear here. You can edit them directly or apply/append to a field.",
+				3);
+
+		applyBtn = new Button("Replace Target");
+		appendBtn = new Button("Append to Target");
+		Button clearSuggestionBtn = new Button("Clear");
+		stylePrimaryButton(applyBtn);
+		styleSecondaryButton(appendBtn);
+		styleSecondaryButton(clearSuggestionBtn);
+
+		HBox suggestionActions = new HBox(8, applyBtn, appendBtn, clearSuggestionBtn);
+		suggestionActions.setAlignment(Pos.CENTER_RIGHT);
+
+		VBox aiPanel = new VBox(8, aiButtonsRow, aiStatusLabel, aiSuggestionArea, suggestionActions);
+		aiPanel.setPadding(new Insets(10));
+		aiPanel.setStyle(
+				"-fx-background-color: #E8EFEA;"
+				+ "-fx-border-color: " + BORDER_COLOR + ";"
+				+ "-fx-border-width: 1;"
+				+ "-fx-border-radius: 8;"
+				+ "-fx-background-radius: 8;");
+		addFormRow(grid, "AI Workspace", aiPanel, 16);
+
+		writeBtn.setOnAction((_) -> triggerAIAssist(updateStage, AIAssistAction.WRITE));
+		brainstormBtn.setOnAction((_) -> triggerAIAssist(updateStage, AIAssistAction.BRAINSTORM));
+		examplesBtn.setOnAction((_) -> triggerAIAssist(updateStage, AIAssistAction.EXAMPLES));
+		improveBtn.setOnAction((_) -> triggerAIAssist(updateStage, AIAssistAction.IMPROVE));
+
+		applyBtn.setOnAction((_) -> applySuggestionToTarget(false));
+		appendBtn.setOnAction((_) -> applySuggestionToTarget(true));
+		clearSuggestionBtn.setOnAction((_) -> aiSuggestionArea.clear());
 
 		// Creates and styles the form actions
 		Button cancel = new Button("Cancel");
@@ -214,7 +326,7 @@ public class ViewUpdateLesson {
 		// Arranges the form actions on the right
 		HBox actions = new HBox(10, cancel, update);
 		actions.setAlignment(Pos.CENTER_RIGHT);
-		grid.add(actions, 1, 13);
+		grid.add(actions, 1, 17);
 
 		// Closes the form and returns to the previous page
 		cancel.setOnAction((_) -> {
@@ -228,15 +340,15 @@ public class ViewUpdateLesson {
 		update.setOnAction((_) -> ControllerUpdateLesson.handleUpdateLesson(
 				updateStage,
 				lesson,
-				title.getText(),
-				category.getText(),
-				problem.getText(),
-				solution.getText(),
+				titleField.getText(),
+				categoryField.getText(),
+				problemArea.getText(),
+				solutionArea.getText(),
 				experienceId.getValue(),
 				time.getText(),
-				whatWasDone.getText(),
-				howItWasDone.getText(),
-				teamEffort.getText(),
+				whatWasDoneArea.getText(),
+				howItWasDoneArea.getText(),
+				teamEffortArea.getText(),
 				onUpdated));
 
 		// Makes the complete form scrollable and displays it
@@ -246,8 +358,185 @@ public class ViewUpdateLesson {
 				"-fx-background-color: " + PAGE_BACKGROUND + ";"
 				+ "-fx-background: " + PAGE_BACKGROUND + ";"
 				+ "-fx-border-color: transparent;");
-		updateStage.setScene(new Scene(formScroll, 690, 650));
+		updateStage.setScene(new Scene(formScroll, 730, 760));
 		updateStage.show();
+	}
+	
+	/******
+	 *
+	 * <p> Method: triggerAIAssist() </p>
+	 *
+	 * <p> Description: Collects current Update Lesson form fields and notes and
+	 * forwards them to ControllerUpdateLesson.handleAIAssist(). </p>
+	 *
+	 * @param stage window containing the Update Lesson form
+	 * @param action AI assistance mode selected by the contributor
+	 *
+	 */
+	private static void triggerAIAssist(Stage stage, AIAssistAction action) {
+		ControllerUpdateLesson.handleAIAssist(
+				stage,
+				action,
+				targetFieldCombo.getValue(),
+				titleField.getText(),
+				categoryField.getText(),
+				problemArea.getText(),
+				solutionArea.getText(),
+				whatWasDoneArea.getText(),
+				howItWasDoneArea.getText(),
+				teamEffortArea.getText(),
+				aiNotesField.getText());
+	}
+
+	/******
+	 *
+	 * <p> Method: setAILoadingState() </p>
+	 *
+	 * <p> Description: Enables or disables AI buttons while a request runs and
+	 * updates the status message without locking manual editing. </p>
+	 *
+	 * @param loading true while an AI request is running
+	 * @param statusText status message shown beside AI controls
+	 *
+	 */
+	protected static void setAILoadingState(boolean loading, String statusText) {
+		if (writeBtn != null) writeBtn.setDisable(loading);
+		if (brainstormBtn != null) brainstormBtn.setDisable(loading);
+		if (examplesBtn != null) examplesBtn.setDisable(loading);
+		if (improveBtn != null) improveBtn.setDisable(loading);
+		if (applyBtn != null) applyBtn.setDisable(loading);
+		if (appendBtn != null) appendBtn.setDisable(loading);
+		if (aiStatusLabel != null) {
+			aiStatusLabel.setText(statusText == null ? "" : statusText);
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: displayAISuggestion() </p>
+	 *
+	 * <p> Description: Displays generated AI text in the suggestion box so the
+	 * contributor can review, edit, or apply it manually. </p>
+	 *
+	 * @param action completed AI assistance action
+	 * @param targetField target field chosen in the selector
+	 * @param generatedText text returned by the AI service
+	 *
+	 */
+	protected static void displayAISuggestion(
+			AIAssistAction action,
+			String targetField,
+			String generatedText) {
+
+		if (aiSuggestionArea != null) {
+			aiSuggestionArea.setText(generatedText);
+		}
+		if (aiStatusLabel != null) {
+			aiStatusLabel.setText(action.getLabel() + " ready for '" + targetField
+					+ "' — review, edit, or apply below.");
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: applySuggestionToTarget() </p>
+	 *
+	 * <p> Description: Replaces or appends the AI suggestion text into the
+	 * selected editable form field. </p>
+	 *
+	 * @param append true to append after existing text; false to overwrite
+	 *
+	 */
+	private static void applySuggestionToTarget(boolean append) {
+		if (aiSuggestionArea == null || targetFieldCombo == null) return;
+
+		String suggestion = aiSuggestionArea.getText();
+		if (suggestion == null || suggestion.isBlank()) return;
+
+		String cleanSuggestion = suggestion.trim();
+		String selectedField = targetFieldCombo.getValue();
+
+		switch (selectedField) {
+		case FIELD_TITLE:
+			if (!titleField.isDisabled()) {
+				String singleLineTitle = cleanSuggestion.replaceAll("\\s+", " ");
+				if (singleLineTitle.length() > 100) {
+					singleLineTitle = singleLineTitle.substring(0, 100).trim();
+				}
+				titleField.setText(append && !titleField.getText().isBlank()
+						? truncateTitle(titleField.getText().trim() + " " + singleLineTitle)
+						: singleLineTitle);
+			}
+			break;
+		case FIELD_CATEGORY:
+			if (!categoryField.isDisabled()) {
+				categoryField.setText(append && !categoryField.getText().isBlank()
+						? categoryField.getText().trim() + ", " + cleanSuggestion.replaceAll("\\s+", " ")
+						: cleanSuggestion.replaceAll("\\s+", " "));
+			}
+			break;
+		case FIELD_PROBLEM:
+			if (!problemArea.isDisabled()) {
+				updateArea(problemArea, cleanSuggestion, append);
+			}
+			break;
+		case FIELD_SOLUTION:
+			if (!solutionArea.isDisabled()) {
+				updateArea(solutionArea, cleanSuggestion, append);
+			}
+			break;
+		case FIELD_WHAT_WAS_DONE:
+			if (!whatWasDoneArea.isDisabled()) {
+				updateArea(whatWasDoneArea, cleanSuggestion, append);
+			}
+			break;
+		case FIELD_HOW_IT_WAS_DONE:
+			if (!howItWasDoneArea.isDisabled()) {
+				updateArea(howItWasDoneArea, cleanSuggestion, append);
+			}
+			break;
+		case FIELD_TEAM_EFFORT:
+			if (!teamEffortArea.isDisabled()) {
+				updateArea(teamEffortArea, cleanSuggestion, append);
+			}
+			break;
+		default:
+			break;
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: updateArea() </p>
+	 *
+	 * <p> Description: Updates a multiline TextArea by replacing or appending text. </p>
+	 *
+	 * @param area target TextArea control
+	 * @param text text to insert
+	 * @param append true to append after existing text; false to overwrite
+	 *
+	 */
+	private static void updateArea(TextArea area, String text, boolean append) {
+		if (area == null) return;
+		if (append && !area.getText().isBlank()) {
+			area.setText(area.getText().trim() + "\n\n" + text);
+		} else {
+			area.setText(text);
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: truncateTitle() </p>
+	 *
+	 * <p> Description: Clamps a title string to at most 100 characters. </p>
+	 *
+	 * @param value candidate title string
+	 * @return title string within 100 characters
+	 *
+	 */
+	private static String truncateTitle(String value) {
+		return value.length() <= 100 ? value : value.substring(0, 100).trim();
 	}
 
 	/******
@@ -302,7 +591,7 @@ public class ViewUpdateLesson {
 	private static void addFormRow(
 			GridPane grid,
 			String labelText,
-			Control field,
+			Node field,
 			int row) {
 		Label label = new Label(labelText);
 		label.setStyle(
@@ -523,7 +812,7 @@ public class ViewUpdateLesson {
 		VBox content = new VBox(14, heading, details, actions);
 		content.setPadding(new Insets(24));
 		content.setStyle("-fx-background-color: " + PAGE_BACKGROUND + ";");
-		messageStage.setScene(new Scene(content, 430, 175));
+		messageStage.setScene(new Scene(content, 450, 195));
 		messageStage.setResizable(false);
 		messageStage.showAndWait();
 	}
