@@ -15,7 +15,17 @@ The Controller for ViewUserUpdate
  * <p> Description: This static class supports the actions initiated by the ViewUserUpdate
  * class. In this case, there is just one method, no constructors, and no attributes.</p>
  *
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
+ *
+ * @version 1.0		2026-10-22 Updated return routing for Contributor and Curator in TP2
+ * @version 2.0		2026-11-25 Added Viewer home page return routing for TP3
+ *
  */
+
 public class ControllerUserUpdate {
 
 	/**
@@ -58,7 +68,11 @@ public class ControllerUserUpdate {
 		case 3:
 			guiCurator.ViewCuratorHome.displayCuratorHome(theStage, theUser);
 			break;
-		default: 
+		// Returns Viewer users to the Viewer home page
+		case 4:
+			guiViewer.ViewViewerHome.displayViewerHome(theStage, theUser);
+			break;
+		default:
 			System.out.println("*** ERROR *** UserUpdate goToUserHome has an invalid role: " + 
 					theRole);
 			System.exit(0);

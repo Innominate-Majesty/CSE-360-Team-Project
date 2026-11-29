@@ -26,10 +26,27 @@ import entityClasses.UserAccountSummary;
  * @version 2.00        2025-04-29 Updated and expanded from the version produced by Pravalika 
  *                             Mukkiri and Ishwarya Hidkimath Basavaraj
  * @version 2.01        2025-12-17 Minor updates for Spring 2026
- * 
+ *
  * @version 3.00        2026-09-12 Added deleteUser() method for TP1
- * @version 3.1        2026-09-16 Added updatePassword() method for TP1
+ * @version 3.10        2026-09-16 Added updatePassword() method for TP1
+ * @version 3.20        2026-09-18 Added role-count support for protected Admin role removal in TP1
+ * @version 3.30        2026-09-19 Updated deleteUser() to report whether deletion succeeded in TP1
+ * @version 3.40        2026-09-19 Added getAllUserAccountSummaries() for TP1
+ * @version 3.50        2026-09-20 Preserved H2 data between application launches for TP1
+ * @version 3.60        2026-09-20 Added one-time-password database support for TP1
+ *
+ * @version 4.00        2026-10-12 Added Lessons Learned CRUD and search operations for TP2
+ * @version 4.10        2026-10-22 Updated role references to Contributor and Curator for TP2
+ * @version 4.20        2026-10-22 Added Experience persistence operations for TP2
+ * @version 4.30        2026-10-22 Added lesson query validation for TP2
+ * @version 4.40        2026-10-23 Updated data operations for the refactored TP2 MVC packages
+ *
+ * @version 5.00        2026-11-12 Changed TP3 to use its own H2 database
+ * @version 5.10        2026-11-19 Added lesson publication support for TP3
+ * @version 5.20        2026-11-25 Added Viewer role persistence and authentication for TP3
+ * @version 5.30        2026-11-26 Updated Experience persistence for the revised TP3 entity
  */
+
 public class Database {
 
 	// JDBC driver name and database URL 
@@ -56,6 +73,7 @@ public class Database {
 	private boolean currentAdminRole;
 	private boolean currentNewContributor;
 	private boolean currentNewCurator;
+	private boolean currentNewViewer;
 	private String tempPassword;
 
 	/**
@@ -106,6 +124,7 @@ public class Database {
 				+ "adminRole BOOL DEFAULT FALSE, "
 				+ "newContributor BOOL DEFAULT FALSE, "
 				+ "newCurator BOOL DEFAULT FALSE, "
+				+ "newViewer BOOL DEFAULT FALSE, "
 				+ "tempPassword VARCHAR(255))";
 		statement.execute(userTable);
 
@@ -114,6 +133,9 @@ public class Database {
 
 		// Updates an existing TP2 database to use the Curator column name
 		migrateCuratorColumn();
+
+		// Adds Viewer support to databases created before TP3
+		ensureViewerColumn();
 		
 		// Create the invitation codes table
 	    String invitationCodesTable = "CREATE TABLE IF NOT EXISTS InvitationCodes ("
@@ -174,6 +196,25 @@ public class Database {
 					+ legacyColumn + " = TRUE");
 			statement.execute("ALTER TABLE userDB DROP COLUMN " + legacyColumn);
 		}
+	}
+
+	/******
+	 *
+	 * <p> Method: ensureViewerColumn() </p>
+	 *
+	 * <p> Description: Adds the Viewer role column when an existing TP3 database
+	 * was created before Viewer support was available. Existing accounts keep the
+	 * default value of false until the role is assigned. </p>
+	 *
+	 * @throws SQLException if the user table schema cannot be updated
+	 *
+	 */
+	private void ensureViewerColumn() throws SQLException {
+
+		// Adds the Viewer flag without changing existing account information
+		statement.execute(
+				"ALTER TABLE userDB ADD COLUMN IF NOT EXISTS "
+				+ "newViewer BOOL DEFAULT FALSE");
 	}
 
 	/******
@@ -257,6 +298,9 @@ public class Database {
 		else if (role.equals("Curator")) {
 			columnName = "newCurator";
 		}
+		else if (role.equals("Viewer")) {
+			columnName = "newViewer";
+		}
 		else {
 			return 0;
 		}
@@ -281,8 +325,9 @@ public class Database {
 	 */
 	public void register(User user) throws SQLException {
 		String insertUser = "INSERT INTO userDB (userName, password, firstName, middleName, "
-				+ "lastName, preferredFirstName, emailAddress, adminRole, newContributor, newCurator) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+				+ "lastName, preferredFirstName, emailAddress, adminRole, newContributor, "
+				+ "newCurator, newViewer) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 		try (PreparedStatement pstmt = connection.prepareStatement(insertUser)) {
 			currentUsername = user.getUserName();
 			pstmt.setString(1, currentUsername);
@@ -313,6 +358,9 @@ public class Database {
 			
 			currentNewCurator = user.getNewCurator();
 			pstmt.setBoolean(10, currentNewCurator);
+
+			currentNewViewer = user.getNewViewer();
+			pstmt.setBoolean(11, currentNewViewer);
 			
 			pstmt.executeUpdate();
 		}
@@ -350,7 +398,8 @@ public class Database {
 		List<UserAccountSummary> accountSummaries = new ArrayList<UserAccountSummary>();
 
 		String query = "SELECT userName, firstName, middleName, lastName, " 
-				+ "preferredFirstName, emailAddress, adminRole, newContributor, newCurator " 
+				+ "preferredFirstName, emailAddress, adminRole, newContributor, "
+				+ "newCurator, newViewer "
 				+ "FROM userDB " 
 				+ "ORDER BY lastName, firstName, userName";
 
@@ -366,7 +415,8 @@ public class Database {
 							rs.getString("emailAddress"), 
 							rs.getBoolean("adminRole"), 
 							rs.getBoolean("newContributor"), 
-							rs.getBoolean("newCurator"));
+							rs.getBoolean("newCurator"),
+							rs.getBoolean("newViewer"));
 					accountSummaries.add(accountSummary);
 				}
 			}
@@ -433,6 +483,40 @@ public class Database {
 		}
 		return false;
 	}
+
+	/******
+	 *
+	 * <p> Method: loginViewer() </p>
+	 *
+	 * <p> Description: Validates the supplied account credentials and confirms
+	 * that the account has been assigned the Viewer role. </p>
+	 *
+	 * @param user user attempting to enter the Viewer Home page
+	 * @return true when the credentials and Viewer role are valid
+	 *
+	 */
+	public boolean loginViewer(User user) {
+
+		// Selects the matching account only when its Viewer role is active
+		String query = "SELECT * FROM userDB WHERE userName = ? AND password = ? AND "
+				+ "newViewer = TRUE";
+
+		try (PreparedStatement pstmt = connection.prepareStatement(query)) {
+
+			// Supplies the account credentials through prepared statement parameters
+			pstmt.setString(1, user.getUserName());
+			pstmt.setString(2, user.getPassword());
+
+			// Returns whether one matching Viewer account was found
+			ResultSet rs = pstmt.executeQuery();
+			return rs.next();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+
+		// Rejects the Viewer login when the database query fails
+		return false;
+	}
 	
 	/**
 	 * Checks if a user already exists in the database based on their username.
@@ -458,13 +542,14 @@ public class Database {
 	 * Determines the number of roles a specified user possesses.
 	 * 
 	 * @param user specifies the user object to inspect
-	 * @return the number of roles this user plays (0 - 3)
+	 * @return the number of roles this user plays (0 - 4)
 	 */	
 	public int getNumberOfRoles(User user) {
 		int numberOfRoles = 0;
 		if (user.getAdminRole()) numberOfRoles++;
 		if (user.getNewContributor()) numberOfRoles++;
 		if (user.getNewCurator()) numberOfRoles++;
+		if (user.getNewViewer()) numberOfRoles++;
 		return numberOfRoles;
 	}	
 
@@ -814,30 +899,32 @@ public class Database {
 		String query = "SELECT * FROM userDB WHERE username = ?";
 		try (PreparedStatement pstmt = connection.prepareStatement(query)) {
 			pstmt.setString(1, username);
-	        ResultSet rs = pstmt.executeQuery();			
+			ResultSet rs = pstmt.executeQuery();
 			rs.next();
-	    	currentUsername = rs.getString(2);
-	    	currentPassword = rs.getString(3);
-	    	currentFirstName = rs.getString(4);
-	    	currentMiddleName = rs.getString(5);
-	    	currentLastName = rs.getString(6);
-	    	currentPreferredFirstName = rs.getString(7);
-	    	currentEmailAddress = rs.getString(8);
-	    	currentAdminRole = rs.getBoolean(9);
-	    	currentNewContributor = rs.getBoolean(10);
-	    	currentNewCurator = rs.getBoolean(11);
-	    	tempPassword = rs.getString(12);
+			currentUsername = rs.getString("userName");
+			currentPassword = rs.getString("password");
+			currentFirstName = rs.getString("firstName");
+			currentMiddleName = rs.getString("middleName");
+			currentLastName = rs.getString("lastName");
+			currentPreferredFirstName = rs.getString("preferredFirstName");
+			currentEmailAddress = rs.getString("emailAddress");
+			currentAdminRole = rs.getBoolean("adminRole");
+			currentNewContributor = rs.getBoolean("newContributor");
+			currentNewCurator = rs.getBoolean("newCurator");
+			currentNewViewer = rs.getBoolean("newViewer");
+			tempPassword = rs.getString("tempPassword");
 			return true;
-	    } catch (SQLException e) {
+		} catch (SQLException e) {
 			return false;
-	    }
+		}
 	}
 	
 	/**
 	 * Updates a specified role for a specified user and refreshes the cached state.
 	 * 
 	 * @param username is the username of the user
-	 * @param role string that specifies the role to update ("Admin", "Contributor", or "Curator")
+	 * @param role string that specifies the role to update
+	 * ("Admin", "Contributor", "Curator", or "Viewer")
 	 * @param value string that specifies "true" or "false"
 	 * @return {@code true} if the update was successful, else {@code false}
 	 */
@@ -882,6 +969,21 @@ public class Database {
 					currentNewCurator = true;
 				else
 					currentNewCurator = false;
+				return true;
+			} catch (SQLException e) {
+				return false;
+			}
+		}
+		if (role.compareTo("Viewer") == 0) {
+			String query = "UPDATE userDB SET newViewer = ? WHERE username = ?";
+			try (PreparedStatement pstmt = connection.prepareStatement(query)) {
+				pstmt.setString(1, value);
+				pstmt.setString(2, username);
+				pstmt.executeUpdate();
+				if (value.compareTo("true") == 0)
+					currentNewViewer = true;
+				else
+					currentNewViewer = false;
 				return true;
 			} catch (SQLException e) {
 				return false;
@@ -978,6 +1080,18 @@ public class Database {
 	 * @return {@code true} if this user has Curator, else {@code false}
 	 */
 	public boolean getCurrentNewCurator() { return currentNewCurator; }
+
+	/******
+	 *
+	 * <p> Method: getCurrentNewViewer() </p>
+	 *
+	 * <p> Description: Gets the cached Viewer role status for the currently
+	 * selected account. </p>
+	 *
+	 * @return true when the selected account has the Viewer role
+	 *
+	 */
+	public boolean getCurrentNewViewer() { return currentNewViewer; }
 
 	/**
 	 * Debugging method that dumps the entire userDB table to the console.

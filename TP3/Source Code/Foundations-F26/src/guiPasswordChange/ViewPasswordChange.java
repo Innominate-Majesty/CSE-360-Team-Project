@@ -30,7 +30,8 @@ import javafx.scene.control.TextFormatter;
  * @author Lynn Robert Carter
  * 
  * @version 1.00 2025-04-20 Initial version
- * @version 1.1 2026-09-16 Updated to limit total characters for login and
+ *
+ * @version 2.00 2026-09-16 Updated to limit total characters for login and
  *          invitation code fields. - Alexander Robert Murray
  * 
  */

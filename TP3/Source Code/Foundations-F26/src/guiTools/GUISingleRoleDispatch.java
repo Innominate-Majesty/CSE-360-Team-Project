@@ -1,17 +1,17 @@
 package guiTools;
 
+import entityClasses.User;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import entityClasses.User;
 
 
 /*******
  * <p> Title: GUISingleRoleDispatch Class. </p>
- * 
+ *
  * <p> Description: The class dispatches the execution to the appropriate role's home
  * page when the user has only one role.  This is not actually a GUI page... it just dispatches
  * to an actual GUI page for the specified role.
- * 
+ *
  * WHen a user has more than one role, a different
  * class, GUIMultipleRoleHomePage, asks the user which of their roles do they want to use,
  * and then it dispatches the user to that role's home page.</p>
@@ -20,7 +20,17 @@ import entityClasses.User;
  * 
  * @author Lynn Robert Carter
  * 
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
+ *
  * @version 1.00		2025-04-20 Initial version
+ *
+ * @version 2.00		2026-10-22 Updated home page dispatch for Contributor and Curator in TP2
+ *
+ * @version 3.00		2026-11-25 Added Viewer home page dispatch for TP3
  *  
  */
 
@@ -78,6 +88,9 @@ public class GUISingleRoleDispatch {
 			guiContributor.ViewContributorHome.displayContributorHome(ps, user);
 		} else if (user.getNewCurator()) {
 			guiCurator.ViewCuratorHome.displayCuratorHome(ps, user);
+		} else if (user.getNewViewer()) {
+			// Opens the home page for a Viewer account
+			guiViewer.ViewViewerHome.displayViewerHome(ps, user);
 		} else {
 			// Invalid role
 			System.out.println("*** ERROR *** GUISingleRoleDispatch was asked to dispatch to " +

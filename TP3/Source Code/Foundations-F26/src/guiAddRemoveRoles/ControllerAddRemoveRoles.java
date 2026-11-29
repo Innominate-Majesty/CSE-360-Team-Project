@@ -7,10 +7,10 @@ import javafx.scene.control.ComboBox;
 
 /*******
  * <p> Title: ControllerAddRemoveRoles Class. </p>
- * 
+ *
  * <p> Description: The Java/FX-based Add Remove Roles Page.  This class provides the controller
  * actions basic on the user's use of the JavaFX GUI widgets defined by the View class.
- * 
+ *
  * This page has one of the more complex Controller Classes due to the fact that the changing the
  * values of widgets changes the layout of the page.  It is up to the Controller to determine what
  * to do and it involves the proper elements from View Class for this GUI page.
@@ -23,8 +23,20 @@ import javafx.scene.control.ComboBox;
  * 
  * @author Lynn Robert Carter
  * 
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
+ *
  * @version 1.00		2025-08-17 Initial version
  * @version 1.01		2025-09-16 Update Javadoc documentation *  
+ *
+ * @version 2.00		2026-09-18 Added TP1 safeguards for removing Admin roles
+ *
+ * @version 3.00		2026-10-22 Updated role management for Contributor and Curator in TP2
+ *
+ * @version 4.00		2026-11-25 Added Viewer role management for TP3
  */
 
 public class ControllerAddRemoveRoles {
@@ -134,6 +146,8 @@ public class ControllerAddRemoveRoles {
 			ViewAddRemoveRoles.addList.add("Contributor");
 		if (!theDatabase.getCurrentNewCurator())
 			ViewAddRemoveRoles.addList.add("Curator");
+		if (!theDatabase.getCurrentNewViewer())
+			ViewAddRemoveRoles.addList.add("Viewer");
 
 		// Create the list of roles that could be removed for the currently selected user (e.g., Do
 		// not show a role to remove that the user does not have!)
@@ -145,6 +159,8 @@ public class ControllerAddRemoveRoles {
 			ViewAddRemoveRoles.removeList.add("Contributor");
 		if (theDatabase.getCurrentNewCurator())
 			ViewAddRemoveRoles.removeList.add("Curator");
+		if (theDatabase.getCurrentNewViewer())
+			ViewAddRemoveRoles.removeList.add("Viewer");
 		
 		// Create the list or roles that the user currently has with proper use of a comma between
 		// items
@@ -173,6 +189,16 @@ public class ControllerAddRemoveRoles {
 				theCurrentRoles += ", Curator"; 
 			else {
 				theCurrentRoles += "Curator";
+				notTheFirst = true;
+			}
+		}
+
+		// Viewer role - It could be at the head of the list or later in the list
+		if (theDatabase.getCurrentNewViewer()) {
+			if (notTheFirst)
+				theCurrentRoles += ", Viewer";
+			else {
+				theCurrentRoles += "Viewer";
 				notTheFirst = true;
 			}
 		}

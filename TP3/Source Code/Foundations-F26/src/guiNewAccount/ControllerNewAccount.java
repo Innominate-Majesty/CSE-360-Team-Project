@@ -27,8 +27,18 @@ import javafx.util.Duration;
  * <p> Copyright: Lynn Robert Carter © 2025 </p>
  * 
  * @author Lynn Robert Carter
+ *
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
  * 
  * @version 1.1		2026-09-16 Updated version to add support for password validation - Alexander Robert Murray
+ *
+ * @version 2.0		2026-10-22 Updated account creation for Contributor and Curator in TP2
+ *
+ * @version 3.0		2026-11-25 Added Viewer account creation from invitation codes for TP3
  *  
  */
 
@@ -232,6 +242,13 @@ public class ControllerNewAccount {
 			} else if (ViewNewAccount.theRole.compareTo("Curator") == 0) {
 				roleCode = 3;
 				user = new User(username, password, "", "", "", "", "", false, false, true);
+			} else if (ViewNewAccount.theRole.compareTo("Viewer") == 0) {
+				// Assigns the Viewer home page role code
+				roleCode = 4;
+
+				// Creates the account with only the Viewer role enabled
+				user = new User(username, password, "", "", "", "", "",
+						false, false, false, true);
 			} else {
 				System.out.println(
 						"**** Trying to create a New Account for a role that does not exist!");

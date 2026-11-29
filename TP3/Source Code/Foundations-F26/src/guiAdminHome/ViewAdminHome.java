@@ -41,8 +41,21 @@ import guiUserUpdate.ViewUserUpdate;
  * <p> Copyright: Lynn Robert Carter © 2025 </p>
  * 
  * @author Lynn Robert Carter
+ *
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
  * 
  * @version 1.00		2025-08-17 Initial version
+ *
+ * @version 2.00		2026-09-19 Updated the TP1 user-account listing action
+ * @version 2.10		2026-09-20 Connected the TP1 one-time-password action
+ *
+ * @version 3.00		2026-10-22 Updated invitation roles to Contributor and Curator for TP2
+ *
+ * @version 4.00		2026-11-25 Added Viewer to the invitation role selector for TP3
  *  
  */
 
@@ -87,7 +100,7 @@ public class ViewAdminHome {
 	protected static Label label_InvitationEmailAddress = new Label("Email Address");
 	protected static TextField text_InvitationEmailAddress = new TextField();
 	protected static ComboBox <String> combobox_SelectRole = new ComboBox <String>();
-	protected static String [] roles = {"Admin", "Contributor", "Curator"};
+	protected static String [] roles = {"Admin", "Contributor", "Curator", "Viewer"};
 	protected static Button button_SendInvitation = new Button("Send Invitation");
 	protected static Alert alertEmailError = new Alert(AlertType.INFORMATION);
 	protected static Alert alertEmailSent = new Alert(AlertType.INFORMATION);
@@ -129,7 +142,7 @@ public class ViewAdminHome {
 	protected static User theUser;				// The current logged in User
 
 	private static Scene theAdminHomeScene;		// The shared Scene each invocation populates
-	private static final int theRole = 1;		// Admin: 1; Contributor: 2; Curator: 3
+	private static final int theRole = 1;		// Admin: 1; Contributor: 2; Curator: 3; Viewer: 4
 
 	/*-*******************************************************************************************
 

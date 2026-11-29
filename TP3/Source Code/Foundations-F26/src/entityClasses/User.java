@@ -2,14 +2,24 @@ package entityClasses;
 
 /**
  * Represents a user entity in the system.
- * 
+ *
  * <p>Contains user details such as userName, password, name fields,
  * email address, and assigned roles.</p>
  * 
  * <p>Copyright: Lynn Robert Carter © 2025</p>
  * 
  * @author Lynn Robert Carter
+ *
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
+ *
+ * @version 1.0 2026-10-22 Updated role names to Contributor and Curator for TP2
+ * @version 2.0 2026-11-25 Added Viewer role support for TP3
  */
+
 public class User {
 	
 	/*
@@ -25,6 +35,7 @@ public class User {
     private boolean adminRole;
     private boolean contributor;
     private boolean curator;
+    private boolean viewer;
     
     /**
      * Default constructor for the User class.
@@ -49,6 +60,31 @@ public class User {
      */
     public User(String userName, String password, String fn, String mn, String ln, String pfn, 
     		String ea, boolean r1, boolean r2, boolean r3) {
+		this(userName, password, fn, mn, ln, pfn, ea, r1, r2, r3, false);
+    }
+
+    /******
+     *
+     * <p> Constructor: User() </p>
+     *
+     * <p> Description: Initializes a new User object with complete profile details
+     * and the Admin, Contributor, Curator, and Viewer role flags. </p>
+     *
+     * @param userName specifies the account username
+     * @param password specifies the account password
+     * @param fn specifies the user's first name
+     * @param mn specifies the user's middle name
+     * @param ln specifies the user's last name
+     * @param pfn specifies the user's preferred first name
+     * @param ea specifies the user's email address
+     * @param r1 specifies the Admin role flag
+     * @param r2 specifies the Contributor role flag
+     * @param r3 specifies the Curator role flag
+     * @param r4 specifies the Viewer role flag
+     *
+     */
+    public User(String userName, String password, String fn, String mn, String ln, String pfn,
+            String ea, boolean r1, boolean r2, boolean r3, boolean r4) {
         this.userName = userName;
         this.password = password;
         this.firstName = fn;
@@ -59,6 +95,7 @@ public class User {
         this.adminRole = r1;
         this.contributor = r2;
         this.curator = r3;
+        this.viewer = r4;
     }
 
     /**
@@ -86,6 +123,19 @@ public class User {
      */
     public void setCuratorUser(boolean role) {
     	this.curator = role;
+    }
+
+    /******
+     *
+     * <p> Method: setViewerUser() </p>
+     *
+     * <p> Description: Sets whether this account has access to the Viewer role. </p>
+     *
+     * @param role true when the account should have the Viewer role
+     *
+     */
+    public void setViewerUser(boolean role) {
+		this.viewer = role;
     }
 
     /**
@@ -207,16 +257,28 @@ public class User {
      */
     public boolean getNewCurator() { return curator; }
 
+    /******
+     *
+     * <p> Method: getNewViewer() </p>
+     *
+     * <p> Description: Gets the current value of the Viewer role attribute. </p>
+     *
+     * @return true when the user has the Viewer role; otherwise, false
+     *
+     */
+    public boolean getNewViewer() { return viewer; }
+
     /**
      * Calculates the total number of roles this user holds.
      * 
-     * @return the count of active roles (0 - 3)
+     * @return the count of active roles (0 - 4)
      */
     public int getNumRoles() {
     	int numRoles = 0;
     	if (adminRole) numRoles++;
     	if (contributor) numRoles++;
     	if (curator) numRoles++;
+		if (viewer) numRoles++;
     	return numRoles;
     }
 }

@@ -2,7 +2,7 @@ package guiMultipleRoleDispatch;
 
 /*******
  * <p> Title: ControllerMultipleRoleDispatch Class. </p>
- * 
+ *
  * <p> Description: The Java/FX-based Multiple Role Dispatch Page.  This class provides the 
  * controller actions to allow the user to select which role to use for this particular user. 
  * If the user has only one authorized role, this page is not used.  Only when a specific user
@@ -10,7 +10,7 @@ package guiMultipleRoleDispatch;
  * after logging in.  The fact that this user has multiple authorized roles is not made visible
  * before the user logs in.  We believe the system should provide no information until that user
  * has logged in.
- * 
+ *
  * The class has been written assuming that the View or the Model are the only class methods that
  * can invoke these methods.  This is why each has been declared at "protected".  Do not change any
  * of these methods to public.</p>
@@ -19,8 +19,18 @@ package guiMultipleRoleDispatch;
  * 
  * @author Lynn Robert Carter
  * 
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
+ *
  * @version 1.00		2025-08-17 Initial version
  * @version 1.01		2025-09-16 Update Javadoc documentation
+ *
+ * @version 2.00		2026-10-22 Updated dispatch routes to Contributor and Curator for TP2
+ *
+ * @version 3.00		2026-11-25 Added Viewer role dispatch for TP3
  *  
  */
 
@@ -76,6 +86,14 @@ public class ControllerMultipleRoleDispatch {
 			// It is Curator Role
 			guiCurator.ViewCuratorHome.displayCuratorHome(
 					guiMultipleRoleDispatch.ViewMultipleRoleDispatch.theStage, 
+					guiMultipleRoleDispatch.ViewMultipleRoleDispatch.theUser);
+
+		// See if Viewer
+		} else if (role.compareTo("Viewer") == 0) {
+
+			// It is Viewer Role
+			guiViewer.ViewViewerHome.displayViewerHome(
+					guiMultipleRoleDispatch.ViewMultipleRoleDispatch.theStage,
 					guiMultipleRoleDispatch.ViewMultipleRoleDispatch.theUser);
 			
 		} else {

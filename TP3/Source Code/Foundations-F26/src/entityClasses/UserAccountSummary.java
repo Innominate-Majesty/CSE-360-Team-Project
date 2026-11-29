@@ -6,6 +6,16 @@ package entityClasses;
  *
  * <p> Description: Constructs a password free summary containing the user account information that an admin is allowed to view </p>
  * 
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
+ *
+ * @version 1.0 2026-09-19 Initial TP1 version for displaying user information without passwords
+ * @version 2.0 2026-10-22 Updated role names to Contributor and Curator for TP2
+ * @version 3.0 2026-11-25 Added Viewer role information for TP3
+ *
  */
 
 public class UserAccountSummary{
@@ -36,6 +46,9 @@ public class UserAccountSummary{
 
     // Stores whether the user account has the existing Curator assignment
     private boolean curator;
+
+    // Stores whether the user account has the Viewer role
+    private boolean viewer;
 
     /******
      * 
@@ -84,6 +97,53 @@ public class UserAccountSummary{
         // Stores whether the account has Curator
         this.curator = curator;
 
+    }
+
+    /******
+     *
+     * <p> Constructor: UserAccountSummary() </p>
+     *
+     * <p> Description: Constructs a password-free account summary containing
+     * the profile fields and all four role assignments an admin may view. </p>
+     *
+     * @param userName specifies the account username
+     * @param firstName specifies the user's first name
+     * @param middleName specifies the user's middle name
+     * @param lastName specifies the user's last name
+     * @param preferredFirstName specifies the user's preferred first name
+     * @param emailAddress specifies the user's email address
+     * @param adminRole specifies whether the account has the Admin role
+     * @param contributor specifies whether the account has the Contributor role
+     * @param curator specifies whether the account has the Curator role
+     * @param viewer specifies whether the account has the Viewer role
+     *
+     */
+    public UserAccountSummary(
+            String userName,
+            String firstName,
+            String middleName,
+            String lastName,
+            String preferredFirstName,
+            String emailAddress,
+            boolean adminRole,
+            boolean contributor,
+            boolean curator,
+            boolean viewer) {
+
+        // Uses the existing constructor for the shared profile and role fields
+        this(
+                userName,
+                firstName,
+                middleName,
+                lastName,
+                preferredFirstName,
+                emailAddress,
+                adminRole,
+                contributor,
+                curator);
+
+        // Stores whether the account has Viewer
+        this.viewer = viewer;
     }
 
     /******
@@ -239,6 +299,21 @@ public class UserAccountSummary{
         
     }
 
+    /******
+     *
+     * <p> Method: getViewer() </p>
+     *
+     * <p> Description: Returns whether this account has the Viewer role. </p>
+     *
+     * @return true when the account has Viewer; otherwise, false
+     *
+     */
+    public boolean getViewer() {
+
+        // Returns the stored Viewer value
+        return viewer;
+    }
+
     /*******
      * 
      * <p> Method: getDisplayName() </p>
@@ -298,9 +373,7 @@ public class UserAccountSummary{
      * 
      * <p> Method: getDisplayRoles() </p>
      *
-     * <p> Description: Converts the stored role values into readable role names.
-     * Contributor and Curator retain their current names until their meanings are defined
-     * during TP2. </p>
+     * <p> Description: Converts the stored role values into readable role names. </p>
      *
      * @return the account's formatted role names
      */
@@ -334,6 +407,16 @@ public class UserAccountSummary{
 
             // Adds Curator to the readable list
             displayedRoles.append("Curator");
+        }
+
+        // Checks whether the account has Viewer
+        if (viewer) {
+
+            // Adds a separator when another role is already displayed
+            if (displayedRoles.length() > 0) displayedRoles.append(", ");
+
+            // Adds Viewer to the readable list
+            displayedRoles.append("Viewer");
         }
 
         // Checks whether the account has no assigned roles

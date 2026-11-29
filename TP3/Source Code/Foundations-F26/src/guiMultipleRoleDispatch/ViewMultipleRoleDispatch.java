@@ -17,14 +17,24 @@ import entityClasses.User;
 
 /*******
  * <p> Title: ViewMultipleRoleDispatch Class. </p>
- * 
+ *
  * <p> Description: The Java/FX-based Admin Update Page.</p>
- * 
+ *
  * <p> Copyright: Lynn Robert Carter © 2025 </p>
  * 
  * @author Lynn Robert Carter
  * 
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
+ *
  * @version 1.00		2025-08-20 Initial version
+ *
+ * @version 2.00		2026-10-22 Updated role options to Contributor and Curator for TP2
+ *
+ * @version 3.00		2026-11-25 Added Viewer to multiple-role selection for TP3
  *  
  */
 
@@ -113,6 +123,7 @@ public class ViewMultipleRoleDispatch {
 		if (theDatabase.getCurrentAdminRole()) list.add("Admin");
 		if (theDatabase.getCurrentNewContributor()) list.add("Contributor");
 		if (theDatabase.getCurrentNewCurator()) list.add("Curator");
+		if (theDatabase.getCurrentNewViewer()) list.add("Viewer");
 		combobox_SelectRole.setItems(FXCollections.observableArrayList(list));
 
 		// Populate the dynamic aspects of the GUI with the data from the user and the current

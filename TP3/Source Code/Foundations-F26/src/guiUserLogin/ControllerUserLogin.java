@@ -8,13 +8,13 @@ import javafx.stage.Stage;
  * <p>
  * Title: ControllerUserLogin Class.
  * </p>
- * 
+ *
  * <p>
  * Description: The Java/FX-based User Login Page. This class provides the
  * controller
  * actions basic on the user's use of the JavaFX GUI widgets defined by the View
  * class.
- * 
+ *
  * This controller determines if the log in is valid. If so set up the link to
  * the database,
  * determines how many roles this user is authorized to play, and the calls one
@@ -38,8 +38,20 @@ import javafx.stage.Stage;
  * 
  * @author Lynn Robert Carter
  * 
+ * @author Venus Ho
+ * @author Alexander Murray
+ * @author Alan Shimp
+ * @author Caleb Beaven
+ * @author Krithik Duraisamy
+ *
  * @version 1.00 2025-08-17 Initial version
  * @version 1.01 2025-09-16 Update Javadoc documentation *
+ *
+ * @version 2.00 2026-09-20 Added the TP1 one-time-password login flow
+ *
+ * @version 3.00 2026-10-22 Updated login routing for Contributor and Curator in TP2
+ *
+ * @version 4.00 2026-11-25 Added Viewer login and home page routing for TP3
  */
 
 public class ControllerUserLogin {
@@ -126,7 +138,8 @@ public class ControllerUserLogin {
 				theDatabase.getCurrentMiddleName(), theDatabase.getCurrentLastName(),
 				theDatabase.getCurrentPreferredFirstName(), theDatabase.getCurrentEmailAddress(),
 				theDatabase.getCurrentAdminRole(),
-				theDatabase.getCurrentNewContributor(), theDatabase.getCurrentNewCurator());
+				theDatabase.getCurrentNewContributor(), theDatabase.getCurrentNewCurator(),
+				theDatabase.getCurrentNewViewer());
 
 		// See which home page dispatch to use
 		int numberOfRoles = theDatabase.getNumberOfRoles(user);
@@ -149,6 +162,14 @@ public class ControllerUserLogin {
 				loginResult = theDatabase.loginCurator(user);
 				if (loginResult) {
 					guiCurator.ViewCuratorHome.displayCuratorHome(theStage, user);
+				}
+			} else if (user.getNewViewer()) {
+				// Verifies that the account has the Viewer role
+				loginResult = theDatabase.loginViewer(user);
+
+				// Opens the Viewer home page after successful authentication
+				if (loginResult) {
+					guiViewer.ViewViewerHome.displayViewerHome(theStage, user);
 				}
 				// Other roles
 			} else {

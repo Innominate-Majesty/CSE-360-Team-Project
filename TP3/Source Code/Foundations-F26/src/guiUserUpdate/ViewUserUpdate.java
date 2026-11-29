@@ -37,8 +37,9 @@ import passwordValidator.PasswordValidator;
  * @author Lynn Robert Carter
  * 
  * @version 1.01		2025-08-19 Initial version plus new internal documentation
- * @version 1.02		2026-09-16 Added update password functionality
- * @version 1.03		2026-09-20 Changed colors and created presets
+ *
+ * @version 2.00		2026-09-16 Added update password functionality for TP1
+ * @version 2.10		2026-09-20 Changed colors and created presets for TP1
  *  
  */
 
