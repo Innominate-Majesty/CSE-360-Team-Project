@@ -48,6 +48,7 @@ import javafx.stage.Stage;
  *
  * @version 1.0 2026-11-14 Initial Viewer Home page version
  * @version 1.1 2026-11-25 Added published lesson search and details interface
+ * @version 1.2 2026-11-29 Updated browsing labels and conditional Clear button
  *
  */
 
@@ -74,8 +75,8 @@ public class ViewViewerHome {
 	protected static Button button_AccountSettings = new Button("Account Settings");
 
 	// Labels the published lesson search and result sections
-	private static Label label_SearchHeading = new Label("SEARCH PUBLISHED LESSONS");
-	private static Label label_ResultsHeading = new Label("PUBLISHED LESSONS");
+	private static Label label_SearchHeading = new Label("EXPLORE LESSONS");
+	private static Label label_ResultsHeading = new Label("EXPLORE LESSONS");
 
 	// Accepts a partial title, keyword, category, author, or lesson ID
 	protected static TextField textfield_Search = new TextField();
@@ -245,6 +246,12 @@ public class ViewViewerHome {
 		textfield_Search.setPromptText(
 				"Search by title, keyword, category, author, or lesson ID");
 		styleTextField(textfield_Search);
+
+		// Shows Clear only after the Viewer enters search text
+		button_Clear.setVisible(false);
+		textfield_Search.textProperty().addListener(
+				(_, _, newText) -> button_Clear.setVisible(
+						newText != null && !newText.isBlank()));
 
 		// Runs the published lesson search when Enter is pressed
 		textfield_Search.setOnAction(
@@ -469,12 +476,12 @@ public class ViewViewerHome {
 	protected static void displayPublishedLessons(LessonsLearnedList lessons) {
 
 		// Identifies the collection as the complete published lesson list
-		label_ResultsHeading.setText("PUBLISHED LESSONS");
+		label_ResultsHeading.setText("EXPLORE LESSONS");
 
 		// Displays the available lesson cards or an empty collection message
 		populateLessonCards(
 				lessons,
-				"No lessons have been published yet");
+				"No lessons are available to explore yet");
 	}
 
 	/******
@@ -498,7 +505,7 @@ public class ViewViewerHome {
 		// Displays matching lesson cards or a clear no-result message
 		populateLessonCards(
 				lessons,
-				"No published lessons matched \"" + query + "\"");
+				"No lessons matched \"" + query + "\"");
 	}
 
 	/******
