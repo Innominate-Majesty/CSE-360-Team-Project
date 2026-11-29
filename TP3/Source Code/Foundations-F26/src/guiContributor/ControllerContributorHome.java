@@ -148,13 +148,20 @@ public class ControllerContributorHome {
             if (experiences == null || experiences.isEmpty()) {
                 output.append("  No Experiences have been added");
             } else {
+                boolean statsVisible = ModelContributorHome.isStatsVisible(lessonId);
                 for (Experience experience : experiences.getExperiences()) {
                     output.append("\n  Experience ").append(experience.getExperienceId())
-                            .append("\n    - Author: ").append(experience.getAuthor())
-                            .append("\n    - Time Spent: ").append(experience.getTime()).append(" hours")
-                            .append("\n    - What Was Done: ").append(experience.getWhat())
-                            .append("\n    - How It Was Done: ").append(experience.getHow())
-                            .append("\n    - Team Effort: ").append(experience.getEffort()).append("\n");
+                            .append("\n    - Author: ").append(experience.getAuthor());
+                    if (statsVisible) {
+                        output.append("\n    - Time Spent: ")
+                                .append(experience.getTime()).append(" hours");
+                    }
+                    output.append("\n    - What Was Done: ").append(experience.getWhat())
+                            .append("\n    - How It Was Done: ").append(experience.getHow());
+                    if (statsVisible) {
+                        output.append("\n    - Team Effort: ").append(experience.getEffort());
+                    }
+                    output.append("\n");
                 }
             }
             ViewContributorHome.textarea_Display.setText(output.toString());

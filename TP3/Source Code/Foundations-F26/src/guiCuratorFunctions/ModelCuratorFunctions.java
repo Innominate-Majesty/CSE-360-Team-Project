@@ -72,6 +72,43 @@ public class ModelCuratorFunctions {
 	protected static ExperiencesList getExperiencesForLesson(int lessonId) {
 		return theDatabase.getAllExperiencesForLesson(lessonId);
 	}
+	
+	/******
+	 *
+	 * <p> Method: isStatsVisible() </p>
+	 *
+	 * <p> Description: Reports whether Contributors can currently see the time and
+	 * effort information of a lesson. </p>
+	 *
+	 * @param lessonId unique identifier of the lesson
+	 * @return true when the information is visible to Contributors
+	 *
+	 */
+	protected static boolean isStatsVisible(int lessonId) {
+		return theDatabase.isLessonStatsVisible(lessonId);
+	}
+
+	/******
+	 *
+	 * <p> Method: setStatsVisible() </p>
+	 *
+	 * <p> Description: Verifies the active user's Curator role before changing
+	 * whether Contributors can see a lesson's time and effort information. </p>
+	 *
+	 * @param activeUser user requesting the change
+	 * @param lessonId unique identifier of the lesson
+	 * @param visible true to show the information to Contributors
+	 * @return true when the lesson exists and was updated
+	 * @throws SecurityException when the user is not a Curator
+	 *
+	 */
+	protected static boolean setStatsVisible(User activeUser, int lessonId, boolean visible) {
+		if (activeUser == null || !activeUser.getNewCurator()) {
+			throw new SecurityException(
+					"Only a Curator can change time and effort visibility.");
+		}
+		return theDatabase.setLessonStatsVisible(lessonId, visible);
+	}
 
 	/******
 	 *

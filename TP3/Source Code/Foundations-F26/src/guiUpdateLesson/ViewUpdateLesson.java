@@ -61,7 +61,7 @@ public class ViewUpdateLesson {
 
 	// Defines the form border color
 	private static final String BORDER_COLOR = "#CAD7D0";
-	
+
 	// Target field options available in the AI Assistant selector
 	private static final String FIELD_TITLE = "Title";
 	private static final String FIELD_CATEGORY = "Category";
@@ -115,6 +115,7 @@ public class ViewUpdateLesson {
 	 * @param user active Contributor or Curator using the Update Lesson form
 	 * @param lesson lesson whose details are being updated
 	 * @param experiences Experiences associated with the lesson
+	 * @param statsVisible true when the Curator allows time and effort to be shown
 	 * @param onUpdated operation used to refresh the calling page
 	 * @param onCancel operation used to return to the previous page
 	 *
@@ -124,6 +125,7 @@ public class ViewUpdateLesson {
 			User user,
 			LessonsLearned lesson,
 			ExperiencesList experiences,
+			boolean statsVisible,
 			Runnable onUpdated,
 			Runnable onCancel) {
 
@@ -172,7 +174,7 @@ public class ViewUpdateLesson {
 		Label experienceHeading = createSectionLabel("EXPERIENCE");
 
 		// Creates and populates the Lesson Details controls
-		
+
 		titleField = new TextField(lesson.getTitle());
 		categoryField = new TextField(lesson.getCategory());
 		TextField author = new TextField(lesson.getAuthor());
@@ -230,7 +232,8 @@ public class ViewUpdateLesson {
 				time,
 				whatWasDoneArea,
 				howItWasDoneArea,
-				teamEffortArea));
+				teamEffortArea,
+				statsVisible));
 
 		// Selects the first Experience or disables unavailable controls
 		if (!experienceId.getItems().isEmpty()) {
@@ -241,7 +244,8 @@ public class ViewUpdateLesson {
 					time,
 					whatWasDoneArea,
 					howItWasDoneArea,
-					teamEffortArea);
+					teamEffortArea,
+					statsVisible);
 		} else {
 			experienceId.setPromptText("No Experiences available");
 			experienceId.setDisable(true);
@@ -250,6 +254,16 @@ public class ViewUpdateLesson {
 			howItWasDoneArea.setDisable(true);
 			teamEffortArea.setDisable(true);
 		}
+
+		// Hides time and effort from the Contributor when the Curator has not allowed it
+				if (!statsVisible) {
+					time.clear();
+					teamEffortArea.clear();
+					time.setDisable(true);
+					teamEffortArea.setDisable(true);
+					time.setPromptText("Hidden by the Curator");
+					teamEffortArea.setPromptText("Hidden by the Curator");
+				}
 
 		// Adds the headings and controls to the form
 		grid.add(header, 0, 0, 2, 1);
@@ -299,6 +313,7 @@ public class ViewUpdateLesson {
 				whatWasDoneArea.getText(),
 				howItWasDoneArea.getText(),
 				teamEffortArea.getText(),
+				statsVisible,
 				onUpdated));
 
 		// Makes the complete form scrollable and displays it
@@ -505,7 +520,7 @@ public class ViewUpdateLesson {
 				true);
 		}
 	}
-	
+
 	/******
 	 *
 	 * <p> Method: triggerAIAssist() </p>
@@ -695,6 +710,7 @@ public class ViewUpdateLesson {
 	 * @param whatWasDone What Was Done field
 	 * @param howItWasDone How It Was Done field
 	 * @param teamEffort Team Effort field
+	 * @param statsVisible true when time and effort may be displayed
 	 *
 	 */
 	private static void populateExperienceFields(
@@ -703,7 +719,8 @@ public class ViewUpdateLesson {
 			TextField time,
 			TextArea whatWasDone,
 			TextArea howItWasDone,
-			TextArea teamEffort) {
+			TextArea teamEffort,
+			boolean statsVisible) {
 		if (experienceId == null) {
 			return;
 		}
@@ -716,7 +733,10 @@ public class ViewUpdateLesson {
 		time.setText(String.valueOf(experience.getTime()));
 		whatWasDone.setText(experience.getWhat());
 		howItWasDone.setText(experience.getHow());
-		teamEffort.setText(experience.getEffort());
+		if (statsVisible) {
+			time.setText(String.valueOf(experience.getTime()));
+			teamEffort.setText(experience.getEffort());
+		}
 	}
 
 	/******

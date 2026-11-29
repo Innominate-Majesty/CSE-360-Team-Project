@@ -45,6 +45,7 @@ import entityClasses.UserAccountSummary;
  * @version 5.10        2026-11-19 Added lesson publication support for TP3
  * @version 5.20        2026-11-25 Added Viewer role persistence and authentication for TP3
  * @version 5.30        2026-11-26 Updated Experience persistence for the revised TP3 entity
+ * @version 5.40        2026-11-29 Added Curator control of time and effort visibility for TP3
  */
 
 public class Database {
@@ -1211,6 +1212,11 @@ public class Database {
 			stmt.execute("ALTER TABLE lessons_learned "
 					+ "ADD COLUMN IF NOT EXISTS published "
 					+ "BOOLEAN DEFAULT FALSE NOT NULL");
+			
+			// Adds time and effort visibility support; lessons start hidden from Contributors
+			stmt.execute("ALTER TABLE lessons_learned "
+					+ "ADD COLUMN IF NOT EXISTS statsVisible "
+					+ "BOOLEAN DEFAULT FALSE NOT NULL");
 		} catch (java.sql.SQLException e) {
 			System.err.println("Error initializing lessons_learned table: " + e.getMessage());
 		}
@@ -1544,6 +1550,67 @@ public class Database {
 			return statement.executeUpdate() > 0;
 		} catch (SQLException exception) {
 			System.err.println("Database publication update error: "
+					+ exception.getMessage());
+			return false;
+		}
+	}
+	
+	/******
+	 *
+	 * <p> Method: setLessonStatsVisible() </p>
+	 *
+	 * <p> Description: Saves whether Contributors may see the time and effort
+	 * information of one lesson. The Curator Model checks the user's role before
+	 * calling this method. </p>
+	 *
+	 * @param lessonId specifies the lesson being updated
+	 * @param visible true when Contributors may see time and effort information
+	 * @return true when the lesson exists and was updated; otherwise, false
+	 * @throws IllegalArgumentException when the Lesson ID is not positive
+	 *
+	 */
+	public boolean setLessonStatsVisible(int lessonId, boolean visible) {
+		if (lessonId <= 0) {
+			throw new IllegalArgumentException(
+					"Lesson ID must be a positive integer.");
+		}
+		createLessonsLearnedTable();
+		String sql = "UPDATE lessons_learned SET statsVisible = ? WHERE lessonId = ?";
+		try (PreparedStatement ps = connection.prepareStatement(sql)) {
+			ps.setBoolean(1, visible);
+			ps.setInt(2, lessonId);
+			return ps.executeUpdate() > 0;
+		} catch (SQLException exception) {
+			System.err.println("Database stats visibility update error: "
+					+ exception.getMessage());
+			return false;
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: isLessonStatsVisible() </p>
+	 *
+	 * <p> Description: Reports whether Contributors may see the time and effort
+	 * information of one lesson. A missing lesson is reported as hidden. </p>
+	 *
+	 * @param lessonId specifies the lesson being checked
+	 * @return true only when the Curator has made the information visible
+	 *
+	 */
+	public boolean isLessonStatsVisible(int lessonId) {
+		if (lessonId <= 0) {
+			return false;
+		}
+		createLessonsLearnedTable();
+		String sql = "SELECT statsVisible FROM lessons_learned WHERE lessonId = ?";
+		try (PreparedStatement ps = connection.prepareStatement(sql)) {
+			ps.setInt(1, lessonId);
+			try (ResultSet rs = ps.executeQuery()) {
+				return rs.next() && rs.getBoolean("statsVisible");
+			}
+		} catch (SQLException exception) {
+			System.err.println("Database stats visibility read error: "
 					+ exception.getMessage());
 			return false;
 		}

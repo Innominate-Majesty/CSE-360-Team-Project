@@ -81,6 +81,9 @@ public class ControllerUpdateLesson {
 		// Retrieves every Experience associated with the lesson
 		ExperiencesList experiences =
 				ModelUpdateLesson.getExperiencesForLesson(lessonId);
+		
+		// Checks whether the Curator allows time and effort information to be shown
+		boolean statsVisible = ModelUpdateLesson.isStatsVisible(lessonId);
 
 		// Displays the populated Update Lesson form
 		ViewUpdateLesson.displayUpdateLesson(
@@ -88,6 +91,7 @@ public class ControllerUpdateLesson {
 				user,
 				lesson,
 				experiences,
+				statsVisible,
 				onUpdated,
 				onCancel);
 	}
@@ -133,6 +137,7 @@ public class ControllerUpdateLesson {
 	 * @param whatWasDone updated description of what was completed
 	 * @param howItWasDone updated description of how the work was completed
 	 * @param teamEffort updated description of the team's effort
+	 * @param statsVisible true when the Curator allows time and effort to be edited
 	 * @param onUpdated operation used to refresh the calling page
 	 *
 	 */
@@ -150,6 +155,7 @@ public class ControllerUpdateLesson {
 			String whatWasDone,
 			String howItWasDone,
 			String teamEffort,
+			boolean statsVisible,
 			Runnable onUpdated) {
 
 		// Rejects a missing Lesson before checking update access
@@ -213,7 +219,10 @@ public class ControllerUpdateLesson {
 		if (experienceId != null) {
 			double timeSpentHours;
 			try {
-				timeSpentHours = Double.parseDouble(timeText == null ? "" : timeText.trim());
+				// Hidden time values are never read, so they cannot be overwritten
+				timeSpentHours = statsVisible
+						? Double.parseDouble(timeText == null ? "" : timeText.trim())
+						: 0;
 				if (timeSpentHours < 0) {
 					throw new NumberFormatException();
 				}
@@ -241,10 +250,14 @@ public class ControllerUpdateLesson {
 			}
 
 			// Applies the permitted Experience updates
-			selectedExperience.setTimeSpentHours(timeSpentHours);
+			if (statsVisible) {
+				selectedExperience.setTimeSpentHours(timeSpentHours);
+			}
 			selectedExperience.setWhatWasDone(whatWasDone == null ? "" : whatWasDone.trim());
 			selectedExperience.setHowItWasDone(howItWasDone == null ? "" : howItWasDone.trim());
-			selectedExperience.setTeamEffort(teamEffort == null ? "" : teamEffort.trim());
+			if (statsVisible) {
+				selectedExperience.setTeamEffort(teamEffort == null ? "" : teamEffort.trim());
+			}
 		}
 
 		// Applies the permitted Lesson Details updates

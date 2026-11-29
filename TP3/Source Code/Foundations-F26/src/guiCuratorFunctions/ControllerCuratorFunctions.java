@@ -26,6 +26,9 @@ import javafx.stage.Stage;
  */
 
 public class ControllerCuratorFunctions {
+	
+	// Stores the Curator using the Lesson Details window
+	private static User activeUser;
 
 	/******
 	 *
@@ -63,6 +66,8 @@ public class ControllerCuratorFunctions {
 			Runnable onExperienceAdded) {
 
 		// Reads the active contributor's username
+		activeUser = user;
+		
 		//String author = user == null ? "" : user.getUserName();
 
 		// Retrieves the contributor-owned lesson
@@ -167,6 +172,59 @@ public class ControllerCuratorFunctions {
 		// Refreshes the calling page when a callback is available
 		if (onDeleted != null) {
 			onDeleted.run();
+		}
+	}
+	
+	/******
+	 *
+	 * <p> Method: isStatsVisible() </p>
+	 *
+	 * <p> Description: Reports whether Contributors can see this lesson's time and
+	 * effort information. </p>
+	 *
+	 * @param lessonId unique identifier of the lesson
+	 * @return true when the information is visible to Contributors
+	 *
+	 */
+	protected static boolean isStatsVisible(int lessonId) {
+		return ModelCuratorFunctions.isStatsVisible(lessonId);
+	}
+
+	/******
+	 *
+	 * <p> Method: handleSetStatsVisible() </p>
+	 *
+	 * <p> Description: Saves the Curator's choice about whether Contributors can see
+	 * a lesson's time and effort information and reports any failure. </p>
+	 *
+	 * @param detailStage Lesson Details window that owns any message
+	 * @param lessonId unique identifier of the lesson
+	 * @param visible true to show the information to Contributors
+	 * @return true when the choice was saved
+	 *
+	 */
+	protected static boolean handleSetStatsVisible(
+			Stage detailStage,
+			int lessonId,
+			boolean visible) {
+		try {
+			boolean saved = ModelCuratorFunctions.setStatsVisible(
+					activeUser, lessonId, visible);
+			if (!saved) {
+				ViewCuratorFunctions.showMessage(
+						detailStage,
+						"Unable to Change Visibility",
+						"The lesson could not be updated",
+						true);
+			}
+			return saved;
+		} catch (SecurityException | IllegalArgumentException exception) {
+			ViewCuratorFunctions.showMessage(
+					detailStage,
+					"Unable to Change Visibility",
+					exception.getMessage(),
+					true);
+			return false;
 		}
 	}
 	

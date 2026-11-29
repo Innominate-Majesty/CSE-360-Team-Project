@@ -65,7 +65,7 @@ public class ViewCuratorFunctions {
 
 	// Defines the form border color
 	private static final String BORDER_COLOR = "#CAD7D0";
-	
+
 	// Popup: This prepares a popup that will appear to display experience insights.
     protected static Alert alertInsights = new Alert(AlertType.INFORMATION);
 
@@ -123,11 +123,11 @@ public class ViewCuratorFunctions {
 				+ "-fx-font-size: 22;"
 				+ "-fx-font-weight: bold;"
 				+ "-fx-text-fill: " + PRIMARY_TEXT + ";");
-		
+
 		// Creates and styles the insight button and alert
 		alertInsights.setTitle("Insights");
 		alertInsights.setContentText("Check again as more experience data is added.");
-		
+
 		Button insightButton = new Button("Insights");
 		stylePrimaryButton(insightButton);
 		insightButton.setOnAction((_) -> {
@@ -136,20 +136,72 @@ public class ViewCuratorFunctions {
 			alertInsights.showAndWait();
 		});
 
-		// Creates the lock control for the complete lesson
-		Button lessonLockButton = setupLessonLockButton(lesson, "lesson", lesson.isLocked());
+		// Creates the control that decides whether Contributors can see time and effort
+		Label statsLabel = new Label("Contributors can see time and effort:");
+		statsLabel.setStyle(
+				"-fx-font-family: 'Helvetica';"
+				+ "-fx-font-size: 10;"
+				+ "-fx-font-weight: bold;"
+				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
 
-		// Creates one lock control for each editable lesson field
-		Button titleLockButton = setupLessonLockButton(lesson, "title", lesson.isTitleLocked());
-		Button categoryLockButton = setupLessonLockButton(lesson, "category",
-				lesson.isCategoryLocked());
-		Button authorLockButton = setupLessonLockButton(lesson, "author",
-				lesson.isAuthorLocked());
-		Button problemLockButton = setupLessonLockButton(lesson, "problem",
-				lesson.isProblemDescriptionLocked());
-		Button solutionLockButton = setupLessonLockButton(lesson, "solution",
-				lesson.isSolutionLocked());
+		boolean[] statsVisible = { ControllerCuratorFunctions.isStatsVisible(lesson.getLessonId()) };
+		Button statsButton = new Button();
+		updateStatsButton(statsButton, statsVisible[0]);
+		statsButton.setOnAction((_) -> {
+			boolean next = !statsVisible[0];
+			if (ControllerCuratorFunctions.handleSetStatsVisible(
+					detailStage, lesson.getLessonId(), next)) {
+				statsVisible[0] = next;
+				updateStatsButton(statsButton, next);
+			}
+		});
 
+		// Creates the complete lesson and field lock controls
+		Button lessonLockButton = new Button("");
+		Button titleLockButton = new Button("");
+		Button categoryLockButton = new Button("");
+		Button authorLockButton = new Button("");
+		Button problemLockButton = new Button("");
+		Button solutionLockButton = new Button("");
+
+		updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
+				authorLockButton, problemLockButton, solutionLockButton);
+
+		lessonLockButton.setOnAction((_) -> {
+			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, "lesson");
+			updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
+					authorLockButton, problemLockButton, solutionLockButton);
+		});
+
+		titleLockButton.setOnAction((_) -> {
+			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, "title");
+			updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
+					authorLockButton, problemLockButton, solutionLockButton);
+		});
+
+		categoryLockButton.setOnAction((_) -> {
+			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, "category");
+			updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
+					authorLockButton, problemLockButton, solutionLockButton);
+		});
+
+		authorLockButton.setOnAction((_) -> {
+			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, "author");
+			updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
+					authorLockButton, problemLockButton, solutionLockButton);
+		});
+
+		problemLockButton.setOnAction((_) -> {
+			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, "problem");
+			updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
+					authorLockButton, problemLockButton, solutionLockButton);
+		});
+
+		solutionLockButton.setOnAction((_) -> {
+			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, "solution");
+			updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
+					authorLockButton, problemLockButton, solutionLockButton);
+		});
 		// Creates the Lesson Details section
 		VBox lessonDetails = new VBox(
 				14,
@@ -266,6 +318,9 @@ public class ViewCuratorFunctions {
 		VBox content = new VBox(
 				16,
 				header,
+				insightButton,
+				statsLabel,
+				statsButton,
 				lessonDetails,
 				experienceHistory,
 				closeAction);
@@ -285,6 +340,27 @@ public class ViewCuratorFunctions {
 		detailStage.setMinHeight(520);
 		detailStage.setResizable(true);
 		detailStage.showAndWait();
+	}
+
+	/******
+	 *
+	 * <p> Method: updateStatsButton() </p>
+	 *
+	 * <p> Description: Shows whether Contributors can currently see the lesson's time
+	 * and effort information. </p>
+	 *
+	 * @param button the visibility button being updated
+	 * @param visible true when the information is visible to Contributors
+	 *
+	 */
+	private static void updateStatsButton(Button button, boolean visible) {
+		if (visible) {
+			button.setText("Visible - click to hide");
+			stylePrimaryButton(button);
+		} else {
+			button.setText("Hidden - click to show");
+			styleSecondaryButton(button);
+		}
 	}
 
 	/******
@@ -355,21 +431,60 @@ public class ViewCuratorFunctions {
 						+ "-fx-font-size: 14;"
 						+ "-fx-font-weight: bold;"
 						+ "-fx-text-fill: " + PRIMARY_TEXT + ";");
-				
-				Button expLockButton = setupExperienceLockButton(experience, "experience",
-						experience.getExpLocked());
-				
-				Button timeLockButton = setupExperienceLockButton(experience, "time",
-						experience.getTimeLocked());
-				
-				Button whatLockButton = setupExperienceLockButton(experience, "what",
-						experience.getWhatLocked());
-				
-				Button howLockButton = setupExperienceLockButton(experience, "how",
-						experience.getHowLocked());
-				
-				Button effortLockButton = setupExperienceLockButton(experience, "effort",
-						experience.getEffortLocked());
+
+				Button expLockButton = new Button("");
+				Button timeLockButton = new Button("");
+				Button whatLockButton = new Button ("");
+				Button howLockButton = new Button ("");
+				Button effortLockButton = new Button("");
+
+				updateExperienceButtons(experience, expLockButton, timeLockButton, whatLockButton,
+						howLockButton, effortLockButton);
+
+				expLockButton.setOnAction((_) -> {
+					ControllerCuratorFunctions.handleLockUnlockExperience(experience, "experience");
+					updateExperienceButtons(experience, expLockButton, timeLockButton,
+							whatLockButton, howLockButton, effortLockButton);
+				});
+
+				timeLockButton.setOnAction((_) -> {
+					ControllerCuratorFunctions.handleLockUnlockExperience(experience, "time");
+					updateExperienceButtons(experience, expLockButton, timeLockButton,
+							whatLockButton, howLockButton, effortLockButton);
+				});
+
+				whatLockButton.setOnAction((_) -> {
+					ControllerCuratorFunctions.handleLockUnlockExperience(experience, "what");
+					updateExperienceButtons(experience, expLockButton, timeLockButton,
+							whatLockButton, howLockButton, effortLockButton);
+				});
+
+				howLockButton.setOnAction((_) -> {
+					ControllerCuratorFunctions.handleLockUnlockExperience(experience, "how");
+					updateExperienceButtons(experience, expLockButton, timeLockButton,
+							whatLockButton, howLockButton, effortLockButton);
+				});
+
+				effortLockButton.setOnAction((_) -> {
+					ControllerCuratorFunctions.handleLockUnlockExperience(experience, "effort");
+					updateExperienceButtons(experience, expLockButton, timeLockButton,
+							whatLockButton, howLockButton, effortLockButton);
+				});
+
+				//Button expLockButton = setupExperienceLockButton(experience, "experience",
+				//		experience.getExpLocked());
+
+				//Button timeLockButton = setupExperienceLockButton(experience, "time",
+				//		experience.getTimeLocked());
+
+				//Button whatLockButton = setupExperienceLockButton(experience, "what",
+				//		experience.getWhatLocked());
+
+				//Button howLockButton = setupExperienceLockButton(experience, "how",
+				//		experience.getHowLocked());
+
+				//Button effortLockButton = setupExperienceLockButton(experience, "effort",
+				//		experience.getEffortLocked());
 
 				// Places the complete Experience lock beside its heading
 				HBox.setHgrow(experienceHeading, Priority.ALWAYS);
@@ -689,92 +804,274 @@ public class ViewCuratorFunctions {
 		messageStage.setResizable(false);
 		messageStage.showAndWait();
 	}
-	
+
+//	/******
+//	 *
+//	 * <p> Method: protected static Button setupLessonLockButton(LessonsLearned lesson, String
+//	 * field, boolean currentStatus) </p>
+//	 *
+//	 * <p> Description: Creates a button that toggles the lock status of the selected field and
+//	 * changes appearance to indicate its current status. </p>
+//	 *
+//	 * @param lesson the lesson the field belongs to
+//	 * @param field the field to update
+//	 * @param currentStatus the current lock status
+//	 * @param lessonLockButton
+//	 * @return a button
+//	 *
+//	 */
+//	protected static Button setupLessonLockButton(LessonsLearned lesson, String field,
+//			boolean currentStatus) {
+//		Button resultButton = new Button("");
+//
+//		if (currentStatus) {
+//			resultButton.setText("Unlock");
+//			stylePrimaryButton(resultButton);
+//		}
+//		else {
+//			resultButton.setText("Lock");
+//			styleSecondaryButton(resultButton);
+//		}
+//
+//		resultButton.setOnAction((_) -> {
+//			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, field);
+//
+//			//updateLessonButtons();
+//		});
+//
+//		return resultButton;
+//	}
+
+//	/******
+//	 *
+//	 * <p> Method: Button setupExperienceLockButton(LessonsLearned lesson, String
+//	 * field, boolean currentStatus) </p>
+//	 *
+//	 * <p> Description: Creates a button that toggles the lock status of the selected field and
+//	 * changes appearance to indicate its current status. </p>
+//	 *
+//	 * @param experience the experience the field belongs to
+//	 * @param field the field to update
+//	 * @param currentStatus the current lock status
+//	 * @return a button
+//	 *
+//	 */
+//	protected static Button setupExperienceLockButton(Experience experience, String field,
+//			boolean currentStatus) {
+//		Button resultButton = new Button("");
+//
+//		if (currentStatus) {
+//			resultButton.setText("Unlock");
+//			stylePrimaryButton(resultButton);
+//		}
+//		else {
+//			resultButton.setText("Lock");
+//			styleSecondaryButton(resultButton);
+//		}
+//
+//		resultButton.setOnAction((_) -> {
+//			ControllerCuratorFunctions.handleLockUnlockExperience(experience, field);
+//
+//			switch (field) {
+//			case "time":
+//				if (experience.getTimeLocked()) {
+//					resultButton.setText("Unlock");
+//					stylePrimaryButton(resultButton);
+//				}
+//				else {
+//					resultButton.setText("Lock");
+//					styleSecondaryButton(resultButton);
+//				}
+//				break;
+//
+//			case "what":
+//				if (experience.getWhatLocked()) {
+//					resultButton.setText("Unlock");
+//					stylePrimaryButton(resultButton);
+//				}
+//				else {
+//					resultButton.setText("Lock");
+//					styleSecondaryButton(resultButton);
+//				}
+//				break;
+//
+//			case "how":
+//				if (experience.getHowLocked()) {
+//					resultButton.setText("Unlock");
+//					stylePrimaryButton(resultButton);
+//				}
+//				else {
+//					resultButton.setText("Lock");
+//					styleSecondaryButton(resultButton);
+//				}
+//				break;
+//
+//			case "effort":
+//				if (experience.getEffortLocked()) {
+//					resultButton.setText("Unlock");
+//					stylePrimaryButton(resultButton);
+//				}
+//				else {
+//					resultButton.setText("Lock");
+//					styleSecondaryButton(resultButton);
+//				}
+//				break;
+//			}
+//		});
+//
+//		return resultButton;
+//	}
+
 	/******
-	 * 
-	 * <p> Method: protected static Button setupLessonLockButton(LessonsLearned lesson, String
-	 * field, boolean currentStatus) </p>
-	 * 
-	 * <p> Description: Creates a button that toggles the lock status of the selected field and
-	 * changes appearance to indicate its current status. </p>
-	 * 
-	 * @param lesson the lesson the field belongs to
-	 * @param field the field to update
-	 * @param currentStatus the current lock status
-	 * @return a button
-	 * 
+	 *
+	 * <p>Method: void updateLessonButtons (LessonsLearned lesson, Button LessonLockButton, Button
+	 * titleLockButton, Button categoryLockButton, Button authorLockButton,
+	 * Button problemLockButton, Button
+	 * solutionLockButtton) </p>
+	 *
+	 * <p> Description: Updates the appearances of all buttons for a given lesson. </p>
+	 *
+	 * @param lesson
+	 * @param lessonLockButton
+	 * @param titleLockButton
+	 * @param categoryLockButton
+	 * @param authorLockButton
+	 * @param problemLockButton
+	 * @param solutionLockButton
+	 *
 	 */
-	protected static Button setupLessonLockButton(LessonsLearned lesson, String field,
-			boolean currentStatus) {
-		Button resultButton = new Button("");
-		configureLockButtonSize(resultButton);
-		
-		if (currentStatus) {
-			resultButton.setText("Unlock");
-			stylePrimaryButton(resultButton);
+	protected static void updateLessonButtons(LessonsLearned lesson, Button lessonLockButton,
+			Button titleLockButton, Button categoryLockButton, Button authorLockButton,
+			Button problemLockButton, Button solutionLockButton) {
+		configureLockButtonSize(lessonLockButton);
+		configureLockButtonSize(titleLockButton);
+		configureLockButtonSize(categoryLockButton);
+		configureLockButtonSize(authorLockButton);
+		configureLockButtonSize(problemLockButton);
+		configureLockButtonSize(solutionLockButton);
+
+		if (lesson.isLocked()) {
+			lessonLockButton.setText("Unlock");
+			stylePrimaryButton(lessonLockButton);
 		}
 		else {
-			resultButton.setText("Lock");
-			styleSecondaryButton(resultButton);
+			lessonLockButton.setText("Lock");
+			styleSecondaryButton(lessonLockButton);
 		}
-		
-		resultButton.setOnAction((_) -> {
-			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, field);
-			
-			if (resultButton.getText().compareTo("Unlock") == 0) {
-				resultButton.setText("Lock");
-				styleSecondaryButton(resultButton);
-			}
-			else {
-				resultButton.setText("Unlock");
-				stylePrimaryButton(resultButton);
-			}
-		});
-		
-		return resultButton;
+
+		if (lesson.isTitleLocked()) {
+			titleLockButton.setText("Unlock");
+			stylePrimaryButton(titleLockButton);
+		}
+		else {
+			titleLockButton.setText("Lock");
+			styleSecondaryButton(titleLockButton);
+		}
+
+		if (lesson.isCategoryLocked()) {
+			categoryLockButton.setText("Unlock");
+			stylePrimaryButton(categoryLockButton);
+		}
+		else {
+			categoryLockButton.setText("Lock");
+			styleSecondaryButton(categoryLockButton);
+		}
+
+		if (lesson.isAuthorLocked()) {
+			authorLockButton.setText("Unlock");
+			stylePrimaryButton(authorLockButton);
+		}
+		else {
+			authorLockButton.setText("Lock");
+			styleSecondaryButton(authorLockButton);
+		}
+
+		if (lesson.isProblemDescriptionLocked()) {
+			problemLockButton.setText("Unlock");
+			stylePrimaryButton(problemLockButton);
+		}
+		else {
+			problemLockButton.setText("Lock");
+			styleSecondaryButton(problemLockButton);
+		}
+
+		if (lesson.isSolutionLocked()) {
+			solutionLockButton.setText("Unlock");
+			stylePrimaryButton(solutionLockButton);
+		}
+		else {
+			solutionLockButton.setText("Lock");
+			styleSecondaryButton(solutionLockButton);
+		}
 	}
-	
+
 	/******
-	 * 
-	 * <p> Method: protected static Button setupExperienceLockButton(LessonsLearned lesson, String
-	 * field, boolean currentStatus) </p>
-	 * 
-	 * <p> Description: Creates a button that toggles the lock status of the selected field and
-	 * changes appearance to indicate its current status. </p>
-	 * 
-	 * @param experience the experience the field belongs to
-	 * @param field the field to update
-	 * @param currentStatus the current lock status
-	 * @return a button
-	 * 
+	 *
+	 * <p>Method: void updateExperienceButtons (Experience experience, Button expLockButton, Button
+	 * timeLockButton, Button whatLockButton, Button howLockButton, Button effortLockButtton) </p>
+	 *
+	 * <p> Description: Updates the appearances of all buttons for a given experience. </p>
+	 *
+	 * @param experience
+	 * @param expLockButton
+	 * @param timeLockButton
+	 * @param whatLockButton
+	 * @param howLockButton
+	 * @param effortLockButton
+	 *
 	 */
-	protected static Button setupExperienceLockButton(Experience experience, String field,
-			boolean currentStatus) {
-		Button resultButton = new Button("");
-		configureLockButtonSize(resultButton);
-		
-		if (currentStatus) {
-			resultButton.setText("Unlock");
-			stylePrimaryButton(resultButton);
+	protected static void updateExperienceButtons(Experience experience, Button expLockButton,
+			Button timeLockButton, Button whatLockButton, Button howLockButton,
+			Button effortLockButton) {
+		configureLockButtonSize(expLockButton);
+		configureLockButtonSize(timeLockButton);
+		configureLockButtonSize(whatLockButton);
+		configureLockButtonSize(howLockButton);
+		configureLockButtonSize(effortLockButton);
+
+		if (experience.getExpLocked()) {
+			expLockButton.setText("Unlock");
+			stylePrimaryButton(expLockButton);
 		}
 		else {
-			resultButton.setText("Lock");
-			styleSecondaryButton(resultButton);
+			expLockButton.setText("Lock");
+			styleSecondaryButton(expLockButton);
 		}
-		
-		resultButton.setOnAction((_) -> {
-			ControllerCuratorFunctions.handleLockUnlockExperience(experience, field);
-			
-			if (resultButton.getText().compareTo("Unlock") == 0) {
-				resultButton.setText("Lock");
-				styleSecondaryButton(resultButton);
-			}
-			else {
-				resultButton.setText("Unlock");
-				stylePrimaryButton(resultButton);
-			}
-		});
-		
-		return resultButton;
+
+		if (experience.getTimeLocked()) {
+			timeLockButton.setText("Unlock");
+			stylePrimaryButton(timeLockButton);
+		}
+		else {
+			timeLockButton.setText("Lock");
+			styleSecondaryButton(timeLockButton);
+		}
+
+		if (experience.getWhatLocked()) {
+			whatLockButton.setText("Unlock");
+			stylePrimaryButton(whatLockButton);
+		}
+		else {
+			whatLockButton.setText("Lock");
+			styleSecondaryButton(whatLockButton);
+		}
+
+		if (experience.getHowLocked()) {
+			howLockButton.setText("Unlock");
+			stylePrimaryButton(howLockButton);
+		}
+		else {
+			howLockButton.setText("Lock");
+			styleSecondaryButton(howLockButton);
+		}
+
+		if (experience.getEffortLocked()) {
+			effortLockButton.setText("Unlock");
+			stylePrimaryButton(effortLockButton);
+		}
+		else {
+			effortLockButton.setText("Lock");
+			styleSecondaryButton(effortLockButton);
+		}
 	}
 }
