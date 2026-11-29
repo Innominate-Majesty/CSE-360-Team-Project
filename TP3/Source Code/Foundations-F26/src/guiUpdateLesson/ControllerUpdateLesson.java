@@ -12,9 +12,9 @@ import javafx.stage.Stage;
  *
  * <p> Title: ControllerUpdateLesson Class. </p>
  *
- * <p> Description: The Update Lesson Controller. This class verifies contributor
- * ownership, validates updated values, and coordinates Lesson and Experience
- * updates between the View and Model. </p>
+ * <p> Description: The Update Lesson Controller. This class verifies Contributor
+ * ownership or Curator access, validates updated values, and coordinates Lesson
+ * and Experience updates between the View and Model. </p>
  *
  * @author Venus Ho
  * @author Alexander Murray
@@ -23,6 +23,7 @@ import javafx.stage.Stage;
  * @author Krithik Duraisamy
  *
  * @version 1.0         2026-10-23 Initial version after MVC refactoring
+ * @version 2.0         2026-11-26 Added Curator access for AI-assisted updates
  *
  */
 
@@ -48,7 +49,7 @@ public class ControllerUpdateLesson {
 	 * Experiences, and opens the Update Lesson View. </p>
 	 *
 	 * @param owner window that owns the Update Lesson form
-	 * @param user active contributor requesting the update
+	 * @param user active Contributor or Curator requesting the update
 	 * @param lessonId unique identifier of the lesson being updated
 	 * @param onUpdated operation used to refresh the calling page
 	 * @param onCancel operation used to return to the previous page
@@ -61,20 +62,18 @@ public class ControllerUpdateLesson {
 			Runnable onUpdated,
 			Runnable onCancel) {
 
-		// Reads the active contributor's username
-		String author = user == null ? "" : user.getUserName();
-
-		// Retrieves the contributor-owned lesson
-		LessonsLearned lesson = ModelUpdateLesson.getContributorLessonById(
+		// Retrieves the Lesson only when the active user has update access
+		LessonsLearned lesson = ModelUpdateLesson.getLessonForUpdate(
 				lessonId,
-				author);
+				user);
 
-		// Reports an unavailable or unauthorized lesson
+		// Reports an unavailable or unauthorized Lesson
 		if (lesson == null) {
 			ViewUpdateLesson.showMessage(
 					owner,
 					"Unable to Update Lesson",
-					"Lesson with ID " + lessonId + " does not exist",
+					"Lesson with ID " + lessonId
+					+ " does not exist or cannot be updated by this account",
 					true);
 			return;
 		}
@@ -86,6 +85,7 @@ public class ControllerUpdateLesson {
 		// Displays the populated Update Lesson form
 		ViewUpdateLesson.displayUpdateLesson(
 				owner,
+				user,
 				lesson,
 				experiences,
 				onUpdated,
@@ -122,6 +122,7 @@ public class ControllerUpdateLesson {
 	 * their Lesson Details updated. </p>
 	 *
 	 * @param formStage window containing the Update Lesson form
+	 * @param user active Contributor or Curator requesting the update
 	 * @param lesson lesson entity being updated
 	 * @param title updated lesson title
 	 * @param category updated lesson category
@@ -138,6 +139,7 @@ public class ControllerUpdateLesson {
 	
 	protected static void handleUpdateLesson(
 			Stage formStage,
+			User user,
 			LessonsLearned lesson,
 			String title,
 			String category,
@@ -149,6 +151,34 @@ public class ControllerUpdateLesson {
 			String howItWasDone,
 			String teamEffort,
 			Runnable onUpdated) {
+
+		// Rejects a missing Lesson before checking update access
+		if (lesson == null) {
+			ViewUpdateLesson.showMessage(
+					formStage,
+					"Unable to Update Lesson",
+					"No Lesson was selected for this update",
+					true);
+			return;
+		}
+
+		// Confirms update access again when the sensitive action is executed
+		LessonsLearned authorizedLesson = ModelUpdateLesson.getLessonForUpdate(
+				lesson.getLessonId(),
+				user);
+
+		// Prevents an unauthorized account from submitting Lesson changes
+		if (authorizedLesson == null) {
+			ViewUpdateLesson.showMessage(
+					formStage,
+					"Unable to Update Lesson",
+					"This account does not have permission to update the selected Lesson",
+					true);
+			return;
+		}
+
+		// Applies validated changes to the current database version of the Lesson
+		lesson = authorizedLesson;
 
 		// Removes unnecessary outer spacing from the Lesson Details
 		String cleanTitle = title == null ? "" : title.trim();

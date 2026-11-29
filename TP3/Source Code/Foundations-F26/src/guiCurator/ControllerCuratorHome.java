@@ -1,13 +1,9 @@
 package guiCurator;
 
-import java.util.List;
-
 import entityClasses.LessonsLearned;
 import entityClasses.LessonsLearnedList;
 import guiCuratorFunctions.ControllerCuratorFunctions;
 import guiUpdateLesson.ControllerUpdateLesson;
-import aiServices.SearchSuggestionService;
-import javafx.application.Platform;
 
 /*******
  * <p> Title: ControllerCuratorHome Class. </p>
@@ -36,6 +32,7 @@ import javafx.application.Platform;
  * @version 2.0			2026-10-22 Refactored Role 2 to Curator
  * 
  * @version 2.1			2026-11-17 Added lesson publication behavior
+ * @version 2.2			2026-11-29 Simplified the Curator lesson search behavior
  */
 
 public class ControllerCuratorHome {
@@ -52,9 +49,6 @@ public class ControllerCuratorHome {
 	
 	// Stores the search text currently applied to the lesson list
 	private static String currentQuery = "";
-
-	// Identifies the newest suggestion request so older replies are ignored
-	private static int suggestionRequestId = 0;
 
 	/**
 	 * Default constructor is not used.
@@ -79,16 +73,15 @@ public class ControllerCuratorHome {
 
 		if (allLessons.isEmpty()) {
 
-			// The database has no lessons at all
-			ViewCuratorHome.showStatus(
-					"No lessons are currently available for review.", false);
+			// The empty message is already displayed inside the lesson list
+			ViewCuratorHome.showStatus("", false);
 
 		} else if (!currentQuery.isEmpty()) {
 
 			// A search is active, so report how many lessons matched
 			if (matches.isEmpty()) {
-				ViewCuratorHome.showStatus(
-						"No lessons match \"" + currentQuery + "\".", false);
+				// The empty message is already displayed inside the lesson list
+				ViewCuratorHome.showStatus("", false);
 			} else {
 				ViewCuratorHome.showStatus(
 						matches.size()
@@ -98,9 +91,8 @@ public class ControllerCuratorHome {
 
 		} else {
 
-			// No search is active, so show the original prompt
-			ViewCuratorHome.showStatus(
-					"Select a lesson to change its publication status.", false);
+			// No additional status message is needed when all lessons are displayed
+			ViewCuratorHome.showStatus("", false);
 		}
 	}
 	
@@ -108,8 +100,7 @@ public class ControllerCuratorHome {
 	 *
 	 * <p> Method: performSearch() </p>
 	 *
-	 * <p> Description: Filters the lesson list using the search text and requests
-	 * three AI search suggestions related to that search. </p>
+	 * <p> Description: Filters the lesson list using the Curator's search text. </p>
 	 *
 	 * @param query specifies the search text entered by the Curator
 	 *
@@ -117,15 +108,13 @@ public class ControllerCuratorHome {
 	protected static void performSearch(String query) {
 		currentQuery = query == null ? "" : query.trim();
 		performRefreshLessons();
-		requestSuggestions();
 	}
 	
 	/******
 	 *
 	 * <p> Method: performClearSearch() </p>
 	 *
-	 * <p> Description: Clears the search text, shows every lesson again, and
-	 * requests generic search suggestions. </p>
+	 * <p> Description: Clears the search text and shows every lesson again. </p>
 	 *
 	 */
 	protected static void performClearSearch() {
@@ -133,46 +122,6 @@ public class ControllerCuratorHome {
 		performSearch("");
 	}
 	
-	/******
-	 *
-	 * <p> Method: requestSuggestions() </p>
-	 *
-	 * <p> Description: Requests three suggested search terms on a background
-	 * thread so the window stays responsive, then displays them. The database is
-	 * read before the thread starts because the database connection is shared and
-	 * must only be used from the JavaFX thread. </p>
-	 *
-	 */
-	private static void requestSuggestions() {
-
-		// Marks this request as the newest one
-		final int requestId = ++suggestionRequestId;
-		final String query = currentQuery;
-
-		// Reads the database here on the JavaFX thread; the worker thread never touches it
-		final List<String> lessonSummaries = ModelCuratorHome.getLessonSummaries(
-				ModelCuratorHome.getAllLessons());
-
-		// Shows "Finding suggestions..." while the AI works
-		ViewCuratorHome.showSuggestionsLoading();
-
-		Thread worker = new Thread(() -> {
-
-			// Blocks for up to about a minute, so it must stay off the JavaFX thread
-			List<String> terms = SearchSuggestionService.suggest(query, lessonSummaries);
-
-			// Updates the screen on the JavaFX thread, unless a newer search replaced this one
-			Platform.runLater(() -> {
-				if (requestId == suggestionRequestId) {
-					ViewCuratorHome.displaySuggestions(terms);
-				}
-			});
-		}, "ai-search-suggestions");
-
-		worker.setDaemon(true);
-		worker.start();
-	}
-
 	/******
 	 *
 	 * <p> Method: performSelectLesson() </p>
@@ -187,55 +136,6 @@ public class ControllerCuratorHome {
 		ViewCuratorHome.setSelectedLesson(lesson);
 	}
 
-	/******
-	 *
-	 * <p> Method: performTogglePublication() </p>
-	 *
-	 * <p> Description: Publishes an unpublished lesson or unpublishes a published
-	 * lesson after the model verifies the active user's Curator role. </p>
-	 *
-	 */
-	protected static void performTogglePublication() {
-		LessonsLearned selectedLesson = ViewCuratorHome.getSelectedLesson();
-
-		// Stops when the Curator has not selected a lesson
-		if (selectedLesson == null) {
-			ViewCuratorHome.showStatus(
-					"Select a lesson before using Publish.", true);
-			return;
-		}
-
-		try {
-			// Stores the status that should be applied to the selected lesson
-			boolean shouldPublish = !selectedLesson.isPublished();
-
-			// Calls the matching publication method through the Model
-			boolean updated = shouldPublish
-					? ModelCuratorHome.publishLesson(
-							ViewCuratorHome.theUser,
-							selectedLesson.getLessonId())
-					: ModelCuratorHome.unpublishLesson(
-							ViewCuratorHome.theUser,
-							selectedLesson.getLessonId());
-
-			if (!updated) {
-				ViewCuratorHome.showStatus(
-						"The selected lesson could not be updated.", true);
-				return;
-			}
-
-			// Refreshes the list so it displays the saved database status
-			performRefreshLessons();
-			ViewCuratorHome.showStatus(
-					shouldPublish
-							? "Lesson published successfully."
-							: "Lesson unpublished successfully.",
-					false);
-		} catch (IllegalArgumentException | SecurityException exception) {
-			ViewCuratorHome.showStatus(exception.getMessage(), true);
-		}
-	}
-	
 	/**********
      * <p> Method: handleOpenCuratorFunctions() </p>
      * 
@@ -247,21 +147,23 @@ public class ControllerCuratorHome {
      */
     protected static void handleOpenCuratorFunctions() {
         LessonsLearned lesson = ViewCuratorHome.getSelectedLesson();
-        
-    	if (lesson == null) return;
+
+		if (lesson == null) return;
         int lessonId = lesson.getLessonId();
-        ControllerCuratorFunctions.displayLessonDetails(ViewCuratorHome.theStage,
-        		ViewCuratorHome.theUser,
-        		lesson.getLessonId(),
-        		() -> openUpdateLesson(lessonId),
-        		ControllerCuratorHome::performRefreshLessons);
+		ControllerCuratorFunctions.displayLessonDetails(
+				ViewCuratorHome.theStage,
+				ViewCuratorHome.theUser,
+				lesson.getLessonId(),
+				() -> openUpdateLesson(lessonId),
+				ControllerCuratorHome::performRefreshLessons,
+				() -> reopenLessonDetails(lessonId));
     }
     
     /**********
      * <p> Method: openUpdateLesson() </p>
      * 
      * <p> Description: Opens the Update Lesson MVC package and returns to Lesson
-     * Details when the contributor cancels the update. </p>
+     * Details when the curator cancels the update. </p>
      * 
      * @param lessonId unique identifier of the selected lesson
      * 
@@ -283,11 +185,14 @@ public class ControllerCuratorHome {
      * @param lessonId unique identifier of the lesson to reload
      * 
      */
-    private static void reopenLessonDetails(int lessonId) {
-        LessonsLearned lesson =
-                ModelCuratorHome.getLessonById(lessonId);
-        if (lesson != null) handleOpenCuratorFunctions();
-    }
+	private static void reopenLessonDetails(int lessonId) {
+		LessonsLearned lesson = ModelCuratorHome.getLessonById(lessonId);
+		if (lesson != null) {
+			ViewCuratorHome.setSelectedLesson(lesson);
+			performRefreshLessons();
+			handleOpenCuratorFunctions();
+		}
+	}
 
 	/**********
 	 * <p> Method: performUpdate() </p>

@@ -1,7 +1,5 @@
 package guiCurator;
 
-import java.util.List;
-
 import database.Database;
 import entityClasses.LessonsLearned;
 import entityClasses.LessonsLearnedList;
@@ -18,16 +16,16 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
+import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Line;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.stage.Popup;
 import javafx.stage.Stage;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
 
 
 /*******
@@ -54,6 +52,8 @@ import javafx.scene.layout.HBox;
  * 
  * @version 2.3			2026-11-17 Added the lesson publication interface
  * @version 2.4			2026-11-27 Added lesson search and AI search suggestions
+ * @version 2.5			2026-11-28 Refined lesson list and action layout
+ * @version 2.6			2026-11-29 Reorganized search and lesson review controls
  *  
  */
 
@@ -119,21 +119,18 @@ public class ViewCuratorHome {
 	// This is a separator and it is used to partition the GUI for various tasks
 	protected static Line line_Separator1 = new Line(20, 95, width-20, 95);
 
-	// GUI Area 2: Displays every lesson and allows the Curator to publish one
+	// GUI Area 2: Searches lessons, displays every lesson, and allows the Curator to publish one
+	protected static Label label_SearchTitle = new Label("SEARCH");
 	protected static Label label_LessonsTitle = new Label("LESSONS TO REVIEW");
 	protected static Button button_RefreshLessons = new Button("Refresh");
-	protected static Button button_Publish = new Button("Publish");
-	protected static Button button_Details = new Button("Details");
 	protected static Label label_Status = new Label();
 	protected static VBox box_Lessons = new VBox(8);
 	protected static ScrollPane scroll_Lessons = new ScrollPane(box_Lessons);
 	
-	// Searches the lessons and displays AI-recommended search terms
+	// Searches the lessons using the Curator's text
 	protected static TextField field_Search = new TextField();
 	protected static Button button_Search = new Button("Search");
 	protected static Button button_ClearSearch = new Button("Clear");
-	private static Label label_Suggestions = new Label("Try:");
-	private static HBox box_Suggestions = new HBox(8);
 
 	// Stores the lesson and card currently selected by the Curator
 	private static LessonsLearned selectedLesson;
@@ -306,75 +303,84 @@ public class ViewCuratorHome {
 		
 		// GUI Area 2
 
-		// Displays the heading for the lesson review workspace
-		setupLabelUI(label_LessonsTitle, "Helvetica", 12, 260, Pos.BASELINE_LEFT, 30, 112);
-		label_LessonsTitle.setStyle(
+		// Displays the heading for the search workspace
+		setupLabelUI(label_SearchTitle, "Helvetica", 12, 260, Pos.BASELINE_LEFT, 30, 112);
+		label_SearchTitle.setStyle(
 				"-fx-text-fill: " + ACCENT_COLOR + ";"
 				+ "-fx-font-weight: bold;");
 
-		// Refreshes the lesson collection from the database
-		setupButtonUI(button_RefreshLessons, "Helvetica", 12, 130, Pos.CENTER, 500, 100);
-		styleSecondaryButton(button_RefreshLessons);
-		button_RefreshLessons.setOnAction(
-				(_) -> ControllerCuratorHome.performRefreshLessons());
-
-		// Publishes or unpublishes the selected lesson
-		setupButtonUI(button_Publish, "Helvetica", 12, 130, Pos.CENTER, 640, 105);
-		stylePrimaryButton(button_Publish);
-		button_Publish.setDisable(true);
-		button_Publish.setOnAction(
-				(_) -> ControllerCuratorHome.performTogglePublication());
-		
-		// Opens details pane and allows lock/unlock and experience insights
-		setupButtonUI(button_Details, "Helvetica", 12, 130, Pos.CENTER, 300, 105);
-		stylePrimaryButton(button_Details);
-		button_Details.setDisable(true);
-		button_Details.setOnAction(
-				(_) -> ControllerCuratorHome.handleOpenCuratorFunctions());
-		
 		// Configures the search field; pressing Enter runs the search
-		field_Search.setPromptText("Search lessons by title, author, or category");
+		field_Search.setPromptText(
+				"Search by title, author, category, keyword, or lesson ID");
 		field_Search.setLayoutX(30);
 		field_Search.setLayoutY(140);
 		field_Search.setPrefWidth(450);
+		field_Search.setMinHeight(34);
+		field_Search.setPrefHeight(34);
+		field_Search.setMaxHeight(34);
 		field_Search.setOnAction(
 				(_) -> ControllerCuratorHome.performSearch(field_Search.getText()));
 
 		// Runs the search using the text in the search field
-		setupButtonUI(button_Search, "Helvetica", 12, 100, Pos.CENTER, 490, 140);
+		setupButtonUI(button_Search, "Helvetica", 12, 130, Pos.CENTER, 490, 140);
 		stylePrimaryButton(button_Search);
 		button_Search.setOnAction(
 				(_) -> ControllerCuratorHome.performSearch(field_Search.getText()));
 
 		// Clears the search and shows every lesson again
-		setupButtonUI(button_ClearSearch, "Helvetica", 12, 100, Pos.CENTER, 600, 140);
+		setupButtonUI(button_ClearSearch, "Helvetica", 12, 130, Pos.CENTER, 640, 140);
 		styleSecondaryButton(button_ClearSearch);
 		button_ClearSearch.setOnAction(
 				(_) -> ControllerCuratorHome.performClearSearch());
 
-		// Configures the row of AI-recommended search terms
-		label_Suggestions.setFont(Font.font("Helvetica", 12));
-		label_Suggestions.setStyle("-fx-text-fill: " + SECONDARY_TEXT + ";");
-		box_Suggestions.setAlignment(Pos.CENTER_LEFT);
-		box_Suggestions.setLayoutX(30);
-		box_Suggestions.setLayoutY(176);
-		box_Suggestions.getChildren().add(label_Suggestions);
+		// Shows Clear only while the search field contains text
+		button_ClearSearch.visibleProperty().bind(
+				field_Search.textProperty().isNotEmpty());
+
+		// Displays the heading above lessons submitted for Curator review
+		setupLabelUI(label_LessonsTitle, "Helvetica", 12, 260, Pos.BASELINE_LEFT, 30, 205);
+		label_LessonsTitle.setStyle(
+				"-fx-text-fill: " + ACCENT_COLOR + ";"
+				+ "-fx-font-weight: bold;");
+
+		// Refreshes the lesson collection from the database
+		setupButtonUI(button_RefreshLessons, "Helvetica", 12, 130, Pos.CENTER, 640, 193);
+		styleSecondaryButton(button_RefreshLessons);
+		button_RefreshLessons.setAccessibleText("Refresh lessons");
+		button_RefreshLessons.setOnAction(
+				(_) -> ControllerCuratorHome.performRefreshLessons());
 
 		// Arranges the lesson cards inside the review list
 		box_Lessons.setPadding(new Insets(10));
-		box_Lessons.setStyle("-fx-background-color: " + SURFACE_COLOR + ";");
+		box_Lessons.setStyle(
+				"-fx-background-color: " + SURFACE_COLOR + ";"
+				+ "-fx-background-radius: 9;");
 
 		// Creates the scrollable white card containing the lesson collection
 		scroll_Lessons.setLayoutX(30);
-		scroll_Lessons.setLayoutY(210);
-		scroll_Lessons.setPrefSize(740, 250);
+		scroll_Lessons.setLayoutY(240);
+		scroll_Lessons.setPrefSize(740, 220);
 		scroll_Lessons.setFitToWidth(true);
+		scroll_Lessons.setFitToHeight(true);
 		scroll_Lessons.setStyle(
 				"-fx-background-color: " + SURFACE_COLOR + ";"
 				+ "-fx-border-color: " + BORDER_COLOR + ";"
 				+ "-fx-border-width: 1;"
+				+ "-fx-background-insets: 0;"
+				+ "-fx-padding: 0;"
 				+ "-fx-background-radius: 10;"
 				+ "-fx-border-radius: 10;");
+
+		// Fills the empty list area with the same white card background
+		box_Lessons.minHeightProperty().bind(scroll_Lessons.heightProperty().subtract(2));
+
+		// Clips the ScrollPane content to the same rounded card corners
+		Rectangle lessonsClip = new Rectangle();
+		lessonsClip.setArcWidth(20);
+		lessonsClip.setArcHeight(20);
+		lessonsClip.widthProperty().bind(scroll_Lessons.widthProperty());
+		lessonsClip.heightProperty().bind(scroll_Lessons.heightProperty());
+		scroll_Lessons.setClip(lessonsClip);
 
 		// Displays selection, success, and error information below the list
 		setupLabelUI(label_Status, "Helvetica", 11, 740, Pos.BASELINE_LEFT, 32, 472);
@@ -397,14 +403,12 @@ public class ViewCuratorHome {
 				label_UserDetails,
 				label_Welcome,
 				button_UpdateThisUser,
+				label_SearchTitle,
 				label_LessonsTitle,
 				button_RefreshLessons,
-				button_Publish,
-				button_Details,
 				field_Search,
 				button_Search,
 				button_ClearSearch,
-				box_Suggestions,
 				scroll_Lessons,
 				label_Status,
 				line_Separator1,
@@ -429,14 +433,10 @@ public class ViewCuratorHome {
 		box_Lessons.getChildren().clear();
 		selectedLesson = null;
 		selectedLessonCard = null;
-		button_Publish.setText("Publish");
-		button_Publish.setDisable(true);
-		button_Details.setText("Details");
-		button_Details.setDisable(true);
 
 		// Displays an empty state when there are no lessons to review
 		if (lessons == null || lessons.isEmpty()) {
-			Label emptyMessage = new Label("No lessons to display.");
+			Label emptyMessage = new Label("No lessons to review.");
 			emptyMessage.setStyle(
 					"-fx-text-fill: " + SECONDARY_TEXT + ";"
 					+ "-fx-font-family: 'Helvetica';"
@@ -465,49 +465,11 @@ public class ViewCuratorHome {
 
 	/******
 	 *
-	 * <p> Method: showSuggestionsLoading() </p>
-	 *
-	 * <p> Description: Replaces the suggestion chips with a loading message while
-	 * the AI service is working. </p>
-	 *
-	 */
-	protected static void showSuggestionsLoading() {
-		label_Suggestions.setText("Finding suggestions...");
-		box_Suggestions.getChildren().setAll(label_Suggestions);
-	}
-
-	/******
-	 *
-	 * <p> Method: displaySuggestions() </p>
-	 *
-	 * <p> Description: Displays one clickable chip for each suggested search term.
-	 * Clicking a chip fills the search field and runs that search. </p>
-	 *
-	 * @param terms specifies the suggested search terms
-	 *
-	 */
-	protected static void displaySuggestions(List<String> terms) {
-		label_Suggestions.setText("Try:");
-		box_Suggestions.getChildren().setAll(label_Suggestions);
-
-		for (String term : terms) {
-			Button chip = new Button(term);
-			chip.setFont(Font.font("Helvetica", 11));
-			styleSecondaryButton(chip);
-			chip.setOnAction((_) -> {
-				field_Search.setText(term);
-				ControllerCuratorHome.performSearch(term);
-			});
-			box_Suggestions.getChildren().add(chip);
-		}
-	}
-
-	/******
-	 *
 	 * <p> Method: createLessonCard() </p>
 	 *
-	 * <p> Description: Creates one selectable lesson card showing its title,
-	 * author, and current publication status. </p>
+	 * <p> Description: Creates one clickable lesson card showing its title,
+	 * author, and current publication status. Clicking the card selects the Lesson
+	 * and opens its details. </p>
 	 *
 	 * @param lesson specifies the lesson displayed by the card
 	 * @return the configured lesson card
@@ -543,10 +505,11 @@ public class ViewCuratorHome {
 			}
 		});
 
-		// Selects the lesson represented by this card
+		// Selects the Lesson and opens its details when the card is clicked
 		lessonCard.setOnAction((_) -> {
 			highlightLessonCard(lessonCard);
 			ControllerCuratorHome.performSelectLesson(lesson);
+			ControllerCuratorHome.handleOpenCuratorFunctions();
 		});
 
 		return lessonCard;
@@ -556,25 +519,14 @@ public class ViewCuratorHome {
 	 *
 	 * <p> Method: setSelectedLesson() </p>
 	 *
-	 * <p> Description: Stores the lesson selected by the Curator and updates the
-	 * publication action to match its current status. </p>
+	 * <p> Description: Stores the lesson selected by the Curator before opening
+	 * its Lesson Details page. </p>
 	 *
 	 * @param lesson specifies the lesson selected for review
 	 *
 	 */
 	protected static void setSelectedLesson(LessonsLearned lesson) {
 		selectedLesson = lesson;
-		button_Publish.setDisable(lesson == null);
-		button_Details.setDisable(lesson == null);
-
-		if (lesson == null) {
-			button_Publish.setText("Publish");
-			button_Details.setText("Details");
-			return;
-		}
-
-		button_Publish.setText(lesson.isPublished() ? "Unpublish" : "Publish");
-		showStatus("Selected: " + lesson.getTitle(), false);
 	}
 
 	/******
@@ -714,6 +666,11 @@ public class ViewCuratorHome {
 			double y){
 		b.setFont(Font.font(ff, f));
 		b.setMinWidth(w);
+		b.setPrefWidth(w);
+		b.setMaxWidth(w);
+		b.setMinHeight(34);
+		b.setPrefHeight(34);
+		b.setMaxHeight(34);
 		b.setAlignment(p);
 		b.setLayoutX(x);
 		b.setLayoutY(y);		
@@ -738,7 +695,11 @@ public class ViewCuratorHome {
 				+ "-fx-border-width: 1;"
 				+ "-fx-background-radius: 8;"
 				+ "-fx-border-radius: 8;"
-				+ "-fx-cursor: hand;";
+				+ "-fx-background-insets: 0;"
+				+ "-fx-padding: 8 14 8 14;"
+				+ "-fx-cursor: hand;"
+				+ "-fx-focus-color: transparent;"
+				+ "-fx-faint-focus-color: transparent;";
 
 		// Defines the primary action's hover appearance
 		String hover = "-fx-background-color: #304A40;"
@@ -747,7 +708,11 @@ public class ViewCuratorHome {
 				+ "-fx-border-width: 1;"
 				+ "-fx-background-radius: 8;"
 				+ "-fx-border-radius: 8;"
-				+ "-fx-cursor: hand;";
+				+ "-fx-background-insets: 0;"
+				+ "-fx-padding: 8 14 8 14;"
+				+ "-fx-cursor: hand;"
+				+ "-fx-focus-color: transparent;"
+				+ "-fx-faint-focus-color: transparent;";
 
 		// Applies the normal and hover appearances
 		button.setStyle(base);

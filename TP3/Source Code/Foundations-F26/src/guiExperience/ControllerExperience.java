@@ -10,8 +10,8 @@ import javafx.stage.Stage;
  * <p> Title: ControllerExperience Class. </p>
  *
  * <p> Description: The Experience Controller. This class validates the Add
- * Experience form, verifies lesson ownership, and coordinates Experience creation
- * between the View and Model. </p>
+	 * Experience form, verifies role-based Lesson access, and coordinates Experience
+	 * creation between the View and Model. </p>
  *
  * @author Venus Ho
  * @author Alexander Murray
@@ -19,7 +19,8 @@ import javafx.stage.Stage;
  * @author Caleb Beaven
  * @author Krithik Duraisamy
  *
- * @version 1.0         2026-10-23 Initial version after MVC refactoring
+	 * @version 1.0         2026-10-23 Initial version after MVC refactoring
+	 * @version 1.1         2026-11-29 Allowed Curators to add Lesson Experiences
  *
  */
 
@@ -108,18 +109,17 @@ public class ControllerExperience {
 			return;
 		}
 
-		// Reads the active contributor's username
+		// Reads the active user's username for Experience authorship
 		String author = user == null ? "" : user.getUserName();
 
-		// Verifies that the lesson exists and belongs to the contributor
-		LessonsLearned lesson = ModelExperience.getContributorLessonById(
-				lessonId,
-				author);
+		// Verifies that the active user may add an Experience to the Lesson
+		LessonsLearned lesson = ModelExperience.getLessonForExperience(lessonId, user);
 		if (lesson == null) {
 			ViewExperience.showMessage(
 					formStage,
 					"Unable to Save Experience",
-					"Lesson with ID " + lessonId + " does not exist",
+					"Lesson with ID " + lessonId
+					+ " does not exist or cannot be changed by this account",
 					true);
 			return;
 		}
@@ -175,12 +175,12 @@ public class ControllerExperience {
 						+ " was saved for Lesson ID " + lessonId,
 				false);
 
+		// Closes the completed Add Experience form
+		formStage.close();
+
 		// Refreshes the calling page when a callback is available
 		if (onCreated != null) {
 			onCreated.run();
 		}
-
-		// Closes the completed Add Experience form
-		formStage.close();
 	}
 }

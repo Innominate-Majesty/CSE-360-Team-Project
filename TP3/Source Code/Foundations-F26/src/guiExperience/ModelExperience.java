@@ -4,6 +4,7 @@ import database.Database;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
+import entityClasses.User;
 
 /*******
  *
@@ -19,7 +20,8 @@ import entityClasses.LessonsLearned;
  * @author Caleb Beaven
  * @author Krithik Duraisamy
  *
- * @version 1.0         2026-10-23 Initial version after MVC refactoring
+	 * @version 1.0         2026-10-23 Initial version after MVC refactoring
+	 * @version 1.1         2026-11-29 Added role-aware Experience creation access
  *
  */
 
@@ -60,6 +62,38 @@ public class ModelExperience {
 			return null;
 		}
 		return lesson;
+	}
+
+	/******
+	 *
+	 * <p> Method: getLessonForExperience() </p>
+	 *
+	 * <p> Description: Retrieves a Lesson when the active user may add an
+	 * Experience. Curators may add to any Lesson, while Contributors may add only
+	 * to Lessons they own. </p>
+	 *
+	 * @param lessonId unique identifier of the requested Lesson
+	 * @param user active user requesting Experience creation
+	 * @return accessible Lesson, or null when the request is not permitted
+	 *
+	 */
+	protected static LessonsLearned getLessonForExperience(int lessonId, User user) {
+		if (user == null) return null;
+
+		LessonsLearned lesson = theDatabase.getLessonById(lessonId);
+		if (lesson == null) return null;
+
+		// Allows a Curator to add Experience information to any Lesson
+		if (user.getNewCurator()) return lesson;
+
+		// Allows a Contributor to add Experience information only to an owned Lesson
+		if (user.getNewContributor()
+				&& user.getUserName() != null
+				&& user.getUserName().equals(lesson.getAuthor())) {
+			return lesson;
+		}
+
+		return null;
 	}
 
 	/******

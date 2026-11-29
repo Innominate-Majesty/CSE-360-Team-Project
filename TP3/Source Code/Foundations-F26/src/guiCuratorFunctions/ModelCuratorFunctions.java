@@ -3,6 +3,7 @@ package guiCuratorFunctions;
 import database.Database;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
+import entityClasses.User;
 
 /*******
  *
@@ -18,6 +19,7 @@ import entityClasses.LessonsLearned;
  * @author Krithik Duraisamy
  *
  * @version 1.0         2026-10-23 Initial version
+ * @version 1.1         2026-11-29 Added Curator-controlled lesson publication
  *
  */
 
@@ -69,6 +71,48 @@ public class ModelCuratorFunctions {
 	 */
 	protected static ExperiencesList getExperiencesForLesson(int lessonId) {
 		return theDatabase.getAllExperiencesForLesson(lessonId);
+	}
+
+	/******
+	 *
+	 * <p> Method: changePublicationStatus() </p>
+	 *
+	 * <p> Description: Verifies the active Curator before publishing or
+	 * unpublishing the selected lesson. </p>
+	 *
+	 * @param user active user requesting the publication change
+	 * @param lessonId unique identifier of the selected lesson
+	 * @param published true to publish the lesson; false to unpublish it
+	 * @return true when the database record is updated
+	 * @throws SecurityException when the active user is not a Curator
+	 *
+	 */
+	protected static boolean changePublicationStatus(
+			User user,
+			int lessonId,
+			boolean published) {
+		verifyCurator(user);
+		return published
+				? theDatabase.publishLesson(lessonId)
+				: theDatabase.unpublishLesson(lessonId);
+	}
+
+	/******
+	 *
+	 * <p> Method: verifyCurator() </p>
+	 *
+	 * <p> Description: Prevents publication changes unless the active user has the
+	 * Curator role. </p>
+	 *
+	 * @param user active user whose Curator role is checked
+	 * @throws SecurityException when the user is missing or is not a Curator
+	 *
+	 */
+	private static void verifyCurator(User user) {
+		if (user == null || !user.getNewCurator()) {
+			throw new SecurityException(
+					"Only a Curator can change lesson publication status");
+		}
 	}
 
 	/******

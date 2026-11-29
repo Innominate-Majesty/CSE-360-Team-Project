@@ -15,14 +15,16 @@ import database.Database;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
+import entityClasses.User;
 
 /*******
  *
  * <p> Title: ModelUpdateLesson Class. </p>
  *
- * <p> Description: The Update Lesson Model. This class retrieves contributor-owned
+ * <p> Description: The Update Lesson Model. This class retrieves role-approved
  * lessons and their Experiences and persists permitted updates outside of the
- * JavaFX View and Controller. </p>
+ * JavaFX View and Controller. Contributors can retrieve their own Lessons while
+ * Curators can retrieve Lessons selected for refinement. </p>
  *
  * @author Venus Ho
  * @author Alexander Murray
@@ -31,6 +33,7 @@ import entityClasses.LessonsLearned;
  * @author Krithik Duraisamy
  *
  * @version 1.0         2026-10-23 Initial version after MVC refactoring
+ * @version 2.0         2026-11-26 Added role-aware Lesson retrieval for Curators
  *
  */
 
@@ -115,6 +118,46 @@ public class ModelUpdateLesson {
 			return null;
 		}
 		return lesson;
+	}
+
+	/******
+	 *
+	 * <p> Method: getLessonForUpdate() </p>
+	 *
+	 * <p> Description: Retrieves a Lesson for the Update Lesson workflow only when
+	 * the active user has access. A Curator can retrieve any selected Lesson for
+	 * refinement. A Contributor can retrieve only a Lesson that they own. </p>
+	 *
+	 * @param lessonId unique identifier of the requested Lesson
+	 * @param user active user requesting access to the Lesson
+	 * @return accessible Lesson, or null when it is unavailable or unauthorized
+	 *
+	 */
+	protected static LessonsLearned getLessonForUpdate(
+			int lessonId,
+			User user) {
+
+		// Rejects a request that has no active user
+		if (user == null) return null;
+
+		// Retrieves the selected Lesson from the database
+		LessonsLearned lesson = theDatabase.getLessonById(lessonId);
+
+		// Stops when the selected Lesson does not exist
+		if (lesson == null) return null;
+
+		// Allows a Curator to refine a Lesson from any Contributor
+		if (user.getNewCurator()) return lesson;
+
+		// Allows a Contributor to update only a Lesson they own
+		if (user.getNewContributor()
+				&& user.getUserName() != null
+				&& user.getUserName().equals(lesson.getAuthor())) {
+			return lesson;
+		}
+
+		// Rejects every other role or ownership combination
+		return null;
 	}
 
 	/******

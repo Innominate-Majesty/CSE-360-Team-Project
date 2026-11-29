@@ -3,8 +3,10 @@ package guiUpdateLesson;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
+import entityClasses.User;
+import guiAIEditing.ViewAIEditing;
+import guiAISuggestion.ViewAISuggestion;
 import guiUpdateLesson.ModelUpdateLesson.AIAssistAction;
-import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -18,7 +20,9 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -28,7 +32,8 @@ import javafx.stage.Stage;
  *
  * <p> Description: The JavaFX-based Update Lesson View. This class displays the
  * existing Lesson Details, allows one associated Experience to be selected, and
- * forwards the updated values to the Controller. </p>
+ * forwards the updated values to the Controller. Curators can also open the AI
+ * Editing and AI Suggestion pages before saving an update. </p>
  *
  * @author Venus Ho
  * @author Alexander Murray
@@ -36,7 +41,10 @@ import javafx.stage.Stage;
  * @author Caleb Beaven
  * @author Krithik Duraisamy
  *
- * @version 1.0         2026-10-23 Initial version after MVC refactoring
+	 * @version 1.0         2026-10-23 Initial version after MVC refactoring
+	 * @version 2.0         2026-11-26 Connected the Curator AI suggestion workflow
+	 * @version 2.1         2026-11-29 Expanded multiline fields to show all text
+	 * @version 2.2         2026-11-29 Moved AI Suggestions into the top action header
  *
  */
 
@@ -104,6 +112,7 @@ public class ViewUpdateLesson {
 	 * sage theme and connects its controls to the Update Lesson Controller. </p>
 	 *
 	 * @param owner window that owns the Update Lesson form
+	 * @param user active Contributor or Curator using the Update Lesson form
 	 * @param lesson lesson whose details are being updated
 	 * @param experiences Experiences associated with the lesson
 	 * @param onUpdated operation used to refresh the calling page
@@ -112,6 +121,7 @@ public class ViewUpdateLesson {
 	 */
 	protected static void displayUpdateLesson(
 			Stage owner,
+			User user,
 			LessonsLearned lesson,
 			ExperiencesList experiences,
 			Runnable onUpdated,
@@ -140,10 +150,26 @@ public class ViewUpdateLesson {
 				+ "-fx-font-weight: bold;"
 				+ "-fx-text-fill: " + PRIMARY_TEXT + ";");
 
+		// Places the page heading and Curator AI action in the top header
+		HBox header = new HBox(16, heading);
+		header.setAlignment(Pos.CENTER_LEFT);
+		HBox.setHgrow(heading, Priority.ALWAYS);
+
+		// Adds the AI workflow entry point only for an active Curator
+		if (user != null && user.getNewCurator()) {
+			Button openAIButton = new Button("AI Suggestions");
+			stylePrimaryButton(openAIButton);
+			openAIButton.setMinWidth(145);
+			openAIButton.setPrefWidth(145);
+			openAIButton.setMinHeight(36);
+			openAIButton.setPrefHeight(36);
+			openAIButton.setOnAction((_) -> openAIEditing(updateStage, user));
+			header.getChildren().add(openAIButton);
+		}
+
 		// Creates the form-section headings
 		Label lessonHeading = createSectionLabel("LESSON DETAILS");
 		Label experienceHeading = createSectionLabel("EXPERIENCE");
-		Label aiHeading = createSectionLabel("AI ASSISTANT");
 
 		// Creates and populates the Lesson Details controls
 		
@@ -226,7 +252,7 @@ public class ViewUpdateLesson {
 		}
 
 		// Adds the headings and controls to the form
-		grid.add(heading, 0, 0, 2, 1);
+		grid.add(header, 0, 0, 2, 1);
 		grid.add(lessonHeading, 0, 1, 2, 1);
 		addFormRow(grid, "Title", titleField, 2);
 		addFormRow(grid, "Category", categoryField, 3);
@@ -240,83 +266,6 @@ public class ViewUpdateLesson {
 		addFormRow(grid, "How It Was Done", howItWasDoneArea, 11);
 		addFormRow(grid, "Team Effort", teamEffortArea, 12);
 
-		// Builds the AI Assistant section at the bottom of the Update Lesson form
-		grid.add(aiHeading, 0, 13, 2, 1);
-
-		targetFieldCombo = new ComboBox<>(FXCollections.observableArrayList(
-				FIELD_TITLE,
-				FIELD_CATEGORY,
-				FIELD_PROBLEM,
-				FIELD_SOLUTION,
-				FIELD_WHAT_WAS_DONE,
-				FIELD_HOW_IT_WAS_DONE,
-				FIELD_TEAM_EFFORT));
-		targetFieldCombo.setValue(FIELD_SOLUTION);
-		targetFieldCombo.setPrefWidth(455);
-		targetFieldCombo.setStyle(
-				"-fx-background-color: white;"
-				+ "-fx-border-color: " + BORDER_COLOR + ";"
-				+ "-fx-border-radius: 8;"
-				+ "-fx-background-radius: 8;");
-		addFormRow(grid, "Target Field", targetFieldCombo, 14);
-
-		aiNotesField = new TextField();
-		aiNotesField.setPromptText("Optional topic, focus area, or prompt for AI...");
-		styleTextField(aiNotesField);
-		addFormRow(grid, "AI Prompt / Notes", aiNotesField, 15);
-
-		writeBtn = new Button("Write Draft");
-		brainstormBtn = new Button("Brainstorm");
-		examplesBtn = new Button("Create Examples");
-		improveBtn = new Button("Improve Lesson");
-		styleSecondaryButton(writeBtn);
-		styleSecondaryButton(brainstormBtn);
-		styleSecondaryButton(examplesBtn);
-		styleSecondaryButton(improveBtn);
-
-		aiStatusLabel = new Label("");
-		aiStatusLabel.setStyle(
-				"-fx-font-family: 'Helvetica';"
-				+ "-fx-font-size: 11;"
-				+ "-fx-font-weight: bold;"
-				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
-
-		HBox aiButtonsRow = new HBox(8, writeBtn, brainstormBtn, examplesBtn, improveBtn);
-		aiButtonsRow.setAlignment(Pos.CENTER_LEFT);
-
-		aiSuggestionArea = createTextArea(
-				"AI suggestions appear here. You can edit them directly or apply/append to a field.",
-				3);
-
-		applyBtn = new Button("Replace Target");
-		appendBtn = new Button("Append to Target");
-		Button clearSuggestionBtn = new Button("Clear");
-		stylePrimaryButton(applyBtn);
-		styleSecondaryButton(appendBtn);
-		styleSecondaryButton(clearSuggestionBtn);
-
-		HBox suggestionActions = new HBox(8, applyBtn, appendBtn, clearSuggestionBtn);
-		suggestionActions.setAlignment(Pos.CENTER_RIGHT);
-
-		VBox aiPanel = new VBox(8, aiButtonsRow, aiStatusLabel, aiSuggestionArea, suggestionActions);
-		aiPanel.setPadding(new Insets(10));
-		aiPanel.setStyle(
-				"-fx-background-color: #E8EFEA;"
-				+ "-fx-border-color: " + BORDER_COLOR + ";"
-				+ "-fx-border-width: 1;"
-				+ "-fx-border-radius: 8;"
-				+ "-fx-background-radius: 8;");
-		addFormRow(grid, "AI Workspace", aiPanel, 16);
-
-		writeBtn.setOnAction((_) -> triggerAIAssist(updateStage, AIAssistAction.WRITE));
-		brainstormBtn.setOnAction((_) -> triggerAIAssist(updateStage, AIAssistAction.BRAINSTORM));
-		examplesBtn.setOnAction((_) -> triggerAIAssist(updateStage, AIAssistAction.EXAMPLES));
-		improveBtn.setOnAction((_) -> triggerAIAssist(updateStage, AIAssistAction.IMPROVE));
-
-		applyBtn.setOnAction((_) -> applySuggestionToTarget(false));
-		appendBtn.setOnAction((_) -> applySuggestionToTarget(true));
-		clearSuggestionBtn.setOnAction((_) -> aiSuggestionArea.clear());
-
 		// Creates and styles the form actions
 		Button cancel = new Button("Cancel");
 		Button update = new Button("Update Lesson");
@@ -326,7 +275,7 @@ public class ViewUpdateLesson {
 		// Arranges the form actions on the right
 		HBox actions = new HBox(10, cancel, update);
 		actions.setAlignment(Pos.CENTER_RIGHT);
-		grid.add(actions, 1, 17);
+		grid.add(actions, 1, 13);
 
 		// Closes the form and returns to the previous page
 		cancel.setOnAction((_) -> {
@@ -339,6 +288,7 @@ public class ViewUpdateLesson {
 		// Sends the updated values to the Controller
 		update.setOnAction((_) -> ControllerUpdateLesson.handleUpdateLesson(
 				updateStage,
+				user,
 				lesson,
 				titleField.getText(),
 				categoryField.getText(),
@@ -360,6 +310,200 @@ public class ViewUpdateLesson {
 				+ "-fx-border-color: transparent;");
 		updateStage.setScene(new Scene(formScroll, 730, 760));
 		updateStage.show();
+	}
+
+	/******
+	 *
+	 * <p> Method: openAIEditing() </p>
+	 *
+	 * <p> Description: Opens the dedicated AI Editing page with the current Lesson
+	 * and Experience form values. A successful request is forwarded to the AI
+	 * Suggestion review page without changing or saving the Lesson. </p>
+	 *
+	 * @param updateStage window containing the Update Lesson form
+	 * @param curator active Curator requesting AI assistance
+	 *
+	 */
+	private static void openAIEditing(
+			Stage updateStage,
+			User curator) {
+
+		// Opens the AI request page with the latest values from this form
+		ViewAIEditing.displayAIEditing(
+				updateStage,
+				curator,
+				titleField.getText(),
+				categoryField.getText(),
+				problemArea.getText(),
+				solutionArea.getText(),
+				whatWasDoneArea.getText(),
+				howItWasDoneArea.getText(),
+				teamEffortArea.getText(),
+				(action, targetField, generatedText) -> openAISuggestionReview(
+						updateStage,
+						curator,
+						action,
+						targetField,
+						generatedText));
+	}
+
+	/******
+	 *
+	 * <p> Method: openAISuggestionReview() </p>
+	 *
+	 * <p> Description: Opens the dedicated AI Suggestion page with the generated
+	 * text and current value of the selected field. Accepted text is returned to
+	 * this form and is not saved until the Curator presses Update Lesson. </p>
+	 *
+	 * @param updateStage window containing the Update Lesson form
+	 * @param curator active Curator reviewing the AI suggestion
+	 * @param action AI assistance option that produced the suggestion
+	 * @param targetField Lesson or Experience field selected by the Curator
+	 * @param generatedText text returned by the shared AI service
+	 *
+	 */
+	private static void openAISuggestionReview(
+			Stage updateStage,
+			User curator,
+			guiAIEditing.ModelAIEditing.AIAssistAction action,
+			String targetField,
+			String generatedText) {
+
+		// Prevents a locked or unavailable field from receiving AI text
+		if (!isTargetEditable(targetField)) {
+			showMessage(
+					updateStage,
+					"Unable to Apply AI Suggestion",
+					"The selected field is locked or unavailable in this form",
+					true);
+			return;
+		}
+
+		// Opens the review page with the current selected-field value
+		ViewAISuggestion.displayAISuggestion(
+				updateStage,
+				curator,
+				action,
+				targetField,
+				getTargetValue(targetField),
+				generatedText,
+				(returnedTarget, updatedValue) -> applyAIValueToForm(
+						updateStage,
+						returnedTarget,
+						updatedValue));
+	}
+
+	/******
+	 *
+	 * <p> Method: getTargetValue() </p>
+	 *
+	 * <p> Description: Returns the current Update Lesson form value for the field
+	 * selected on the AI Editing page. </p>
+	 *
+	 * @param targetField selected Lesson or Experience field
+	 * @return current text stored in the selected form field
+	 *
+	 */
+	private static String getTargetValue(String targetField) {
+		if (targetField == null) return "";
+
+		return switch (targetField) {
+		case FIELD_TITLE -> titleField.getText();
+		case FIELD_CATEGORY -> categoryField.getText();
+		case FIELD_PROBLEM -> problemArea.getText();
+		case FIELD_SOLUTION -> solutionArea.getText();
+		case FIELD_WHAT_WAS_DONE -> whatWasDoneArea.getText();
+		case FIELD_HOW_IT_WAS_DONE -> howItWasDoneArea.getText();
+		case FIELD_TEAM_EFFORT -> teamEffortArea.getText();
+		default -> "";
+		};
+	}
+
+	/******
+	 *
+	 * <p> Method: isTargetEditable() </p>
+	 *
+	 * <p> Description: Checks whether the AI target exists and can currently be
+	 * edited in the Update Lesson form. This keeps locked Lesson fields and
+	 * unavailable Experience fields unchanged. </p>
+	 *
+	 * @param targetField selected Lesson or Experience field
+	 * @return true when the selected form field can receive text
+	 *
+	 */
+	private static boolean isTargetEditable(String targetField) {
+		if (targetField == null) return false;
+
+		return switch (targetField) {
+		case FIELD_TITLE -> isEditable(titleField);
+		case FIELD_CATEGORY -> isEditable(categoryField);
+		case FIELD_PROBLEM -> isEditable(problemArea);
+		case FIELD_SOLUTION -> isEditable(solutionArea);
+		case FIELD_WHAT_WAS_DONE -> isEditable(whatWasDoneArea);
+		case FIELD_HOW_IT_WAS_DONE -> isEditable(howItWasDoneArea);
+		case FIELD_TEAM_EFFORT -> isEditable(teamEffortArea);
+		default -> false;
+		};
+	}
+
+	/******
+	 *
+	 * <p> Method: isEditable() </p>
+	 *
+	 * <p> Description: Checks whether a text control exists and is enabled for
+	 * editing. </p>
+	 *
+	 * @param field text control being checked
+	 * @return true when the text control can be edited
+	 *
+	 */
+	private static boolean isEditable(javafx.scene.control.TextInputControl field) {
+		return field != null && !field.isDisabled() && field.isEditable();
+	}
+
+	/******
+	 *
+	 * <p> Method: applyAIValueToForm() </p>
+	 *
+	 * <p> Description: Places accepted AI text into the selected Update Lesson
+	 * form field. This operation changes only the visible form and does not save
+	 * information to the database. </p>
+	 *
+	 * @param updateStage window containing the Update Lesson form
+	 * @param targetField selected Lesson or Experience field
+	 * @param updatedValue reviewed text returned by the AI Suggestion page
+	 *
+	 */
+	private static void applyAIValueToForm(
+			Stage updateStage,
+			String targetField,
+			String updatedValue) {
+
+		// Confirms the selected field is still editable when the review finishes
+		if (!isTargetEditable(targetField)) {
+			showMessage(
+					updateStage,
+					"Unable to Apply AI Suggestion",
+					"The selected field is locked or unavailable in this form",
+					true);
+			return;
+		}
+
+		// Places the reviewed text into its matching Update Lesson field
+		switch (targetField) {
+		case FIELD_TITLE -> titleField.setText(updatedValue);
+		case FIELD_CATEGORY -> categoryField.setText(updatedValue);
+		case FIELD_PROBLEM -> problemArea.setText(updatedValue);
+		case FIELD_SOLUTION -> solutionArea.setText(updatedValue);
+		case FIELD_WHAT_WAS_DONE -> whatWasDoneArea.setText(updatedValue);
+		case FIELD_HOW_IT_WAS_DONE -> howItWasDoneArea.setText(updatedValue);
+		case FIELD_TEAM_EFFORT -> teamEffortArea.setText(updatedValue);
+		default -> showMessage(
+				updateStage,
+				"Unable to Apply AI Suggestion",
+				"The selected AI target is not recognized",
+				true);
+		}
 	}
 	
 	/******
@@ -621,7 +765,49 @@ public class ViewUpdateLesson {
 		area.setWrapText(true);
 		area.setPrefWidth(455);
 		area.setStyle(fieldStyle(true));
+		configureExpandingTextArea(area, rows);
 		return area;
+	}
+
+	/******
+	 *
+	 * <p> Method: configureExpandingTextArea() </p>
+	 *
+	 * <p> Description: Expands a multiline field to display all wrapped text so
+	 * the complete Update Lesson page scrolls instead of the individual field. </p>
+	 *
+	 * @param area multiline field being configured
+	 * @param minimumRows minimum number of visible text rows
+	 *
+	 */
+	private static void configureExpandingTextArea(TextArea area, int minimumRows) {
+		double minimumHeight = 18 + minimumRows * 20.0;
+		area.setMinHeight(minimumHeight);
+		area.setMaxHeight(Double.MAX_VALUE);
+
+		// Measures the wrapped text and gives the field enough vertical space
+		Runnable resize = () -> {
+			String content = area.getText();
+			if (content == null || content.isEmpty()) {
+				content = area.getPromptText() == null ? "" : area.getPromptText();
+			}
+
+			Text measurement = new Text(content);
+			measurement.setFont(area.getFont());
+			double wrappingWidth = area.getWidth() > 80
+					? area.getWidth() - 28
+					: area.getPrefWidth() - 28;
+			measurement.setWrappingWidth(Math.max(120, wrappingWidth));
+			area.setPrefHeight(Math.max(
+					minimumHeight,
+					measurement.getLayoutBounds().getHeight() + 30));
+			area.setScrollTop(0);
+		};
+
+		// Recalculates the height when either the text or available width changes
+		area.textProperty().addListener((_, _, _) -> resize.run());
+		area.widthProperty().addListener((_, _, _) -> resize.run());
+		resize.run();
 	}
 
 	/******

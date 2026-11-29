@@ -3,7 +3,9 @@ package guiCuratorFunctions;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
+import entityClasses.User;
 import aiServices.ExperienceInsightService;
+import guiExperience.ControllerExperience;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -23,8 +25,8 @@ import javafx.stage.Stage;
  * <p> Title: ViewCuratorFunctions Class. </p>
  *
  * <p> Description: The JavaFX-based Lesson Details View for Curators. This class displays the
- * selected Lesson Details and every associated Experience and provides Update, Delete, Close,
- * Lock/Unlock, and Get Insights actions. </p>
+ * selected Lesson Details and every associated Experience and provides Publish, Update, Delete,
+ * Close, Lock/Unlock, and Get Insights actions. </p>
  *
  * @author Venus Ho
  * @author Alexander Murray
@@ -33,6 +35,11 @@ import javafx.stage.Stage;
  * @author Krithik Duraisamy
  *
  * @version 1.0         2026-11-27 Initial version
+	 * @version 1.1         2026-11-29 Added lesson publication controls
+	 * @version 1.2         2026-11-29 Improved the Lesson Details action layout
+	 * @version 1.3         2026-11-29 Aligned lock controls with their fields
+	 * @version 1.4         2026-11-29 Enlarged the Lesson Details popup
+	 * @version 1.5         2026-11-29 Added Experience creation from Lesson Details
  *
  */
 
@@ -82,18 +89,22 @@ public class ViewCuratorFunctions {
 	 * a scrollable popup using the Curator sage theme. </p>
 	 *
 	 * @param owner window that owns the Lesson Details popup
+	 * @param user active Curator reviewing the lesson
 	 * @param lesson lesson whose information is displayed
 	 * @param experiences Experiences associated with the lesson
 	 * @param onUpdate operation used to open the Update Lesson form
-	 * @param onDeleted operation used to refresh the calling page after deletion
+	 * @param onLessonChanged operation used to refresh the calling page after a change
+	 * @param onExperienceAdded operation used to reload details after adding an Experience
 	 *
 	 */
 	protected static void displayLessonDetails(
 			Stage owner,
+			User user,
 			LessonsLearned lesson,
 			ExperiencesList experiences,
 			Runnable onUpdate,
-			Runnable onDeleted) {
+			Runnable onLessonChanged,
+			Runnable onExperienceAdded) {
 
 		// Creates and configures the Lesson Details window
 		Stage detailStage = new Stage();
@@ -125,52 +136,90 @@ public class ViewCuratorFunctions {
 			alertInsights.showAndWait();
 		});
 
-		// Creates and styles the lock/unlock buttons and labels
-		Label lessonLockedLabel = new Label("Lock/Unlock Lesson:");
-		lessonLockedLabel.setStyle(
-				"-fx-font-family: 'Helvetica';"
-				+ "-fx-font-size: 10;"
-				+ "-fx-font-weight: bold;"
-				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
-		
+		// Creates the lock control for the complete lesson
 		Button lessonLockButton = setupLessonLockButton(lesson, "lesson", lesson.isLocked());
-		
-		Label titleLockedLabel = new Label("Lock/Unlock Title:");
-		titleLockedLabel.setStyle(
-				"-fx-font-family: 'Helvetica';"
-				+ "-fx-font-size: 10;"
-				+ "-fx-font-weight: bold;"
-				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
-		
+
+		// Creates one lock control for each editable lesson field
 		Button titleLockButton = setupLessonLockButton(lesson, "title", lesson.isTitleLocked());
-		
 		Button categoryLockButton = setupLessonLockButton(lesson, "category",
 				lesson.isCategoryLocked());
-		
+		Button authorLockButton = setupLessonLockButton(lesson, "author",
+				lesson.isAuthorLocked());
 		Button problemLockButton = setupLessonLockButton(lesson, "problem",
 				lesson.isProblemDescriptionLocked());
-		
 		Button solutionLockButton = setupLessonLockButton(lesson, "solution",
 				lesson.isSolutionLocked());
-		
+
 		// Creates the Lesson Details section
 		VBox lessonDetails = new VBox(
-				11,
+				14,
+				createLockableDetailRow(
+						"Lesson Editing",
+						"Lock or unlock the complete lesson",
+						lessonLockButton),
 				createDetailLabel("Lesson ID", String.valueOf(lesson.getLessonId())),
-				createDetailLabel("Category", lesson.getCategory()),
-				categoryLockButton,
-				createDetailLabel("Author", lesson.getAuthor()),
-				createDetailLabel("Problem Description", lesson.getProblemDescription()),
-				problemLockButton,
-				createDetailLabel("Solution", lesson.getSolution()),
-				solutionLockButton);
+				createLockableDetailRow("Category", lesson.getCategory(), categoryLockButton),
+				createLockableDetailRow("Author", lesson.getAuthor(), authorLockButton),
+				createLockableDetailRow(
+						"Problem Description",
+						lesson.getProblemDescription(),
+						problemLockButton),
+				createLockableDetailRow("Solution", lesson.getSolution(), solutionLockButton));
 
 		// Creates the complete Experience-history section
-		VBox experienceHistory = createExperienceHistory(experiences);
+		VBox experienceHistory = createExperienceHistory(
+				detailStage,
+				user,
+				lesson,
+				experiences,
+				onExperienceAdded);
+
+		// Creates the publication action using the lesson's current status
+		Button publish = new Button(lesson.isPublished() ? "Unpublish" : "Publish");
+		stylePrimaryButton(publish);
+		configureHeaderActionSize(publish);
+
+		// Publishes or unpublishes the lesson after the Curator reviews its details
+		publish.setOnAction((_) -> {
+			try {
+				boolean updated = ControllerCuratorFunctions.handleTogglePublication(
+						user,
+						lesson);
+
+				if (!updated) {
+					showMessage(
+							detailStage,
+							"Unable to Update Lesson",
+							"The lesson publication status could not be changed",
+							true);
+					return;
+				}
+
+				publish.setText(lesson.isPublished() ? "Unpublish" : "Publish");
+				showMessage(
+						detailStage,
+						lesson.isPublished() ? "Lesson Published" : "Lesson Unpublished",
+						lesson.isPublished()
+								? "The lesson is now visible to Viewers"
+								: "The lesson is no longer visible to Viewers",
+						false);
+
+				if (onLessonChanged != null) {
+					onLessonChanged.run();
+				}
+			} catch (IllegalArgumentException | SecurityException exception) {
+				showMessage(
+						detailStage,
+						"Unable to Update Lesson",
+						exception.getMessage(),
+						true);
+			}
+		});
 
 		// Creates and styles the Update action
 		Button update = new Button("Update");
 		styleSecondaryButton(update);
+		configureHeaderActionSize(update);
 
 		// Opens the Update feature supplied by the calling page
 		update.setOnAction((_) -> {
@@ -183,19 +232,25 @@ public class ViewCuratorFunctions {
 		// Creates and styles the Delete action
 		Button delete = new Button("Delete");
 		styleDeleteButton(delete);
+		configureHeaderActionSize(delete);
 
 		// Opens the deletion confirmation popup
 		delete.setOnAction((_) -> showDeleteConfirmation(
 				detailStage,
 				lesson,
-				onDeleted));
+				onLessonChanged));
 
-		// Allows the heading to use the remaining header width
+		// Places Publish, Update, and Delete in their own right-aligned row
+		HBox headerActions = new HBox(10, publish, update, delete);
+		headerActions.setAlignment(Pos.CENTER_RIGHT);
+
+		// Places the title lock control on the same row as the title
 		HBox.setHgrow(heading, Priority.ALWAYS);
+		HBox titleRow = new HBox(16, heading, titleLockButton);
+		titleRow.setAlignment(Pos.CENTER_LEFT);
 
-		// Places Update and Delete in the upper-right corner
-		HBox header = new HBox(10, heading, update, delete);
-		header.setAlignment(Pos.TOP_RIGHT);
+		// Places publishing actions above the title like a standard content toolbar
+		VBox header = new VBox(14, headerActions, titleRow);
 
 		// Creates and styles the Close action
 		Button close = new Button("Close");
@@ -211,10 +266,6 @@ public class ViewCuratorFunctions {
 		VBox content = new VBox(
 				16,
 				header,
-				lessonLockedLabel,
-				lessonLockButton,
-				titleLockedLabel,
-				titleLockButton,
 				lessonDetails,
 				experienceHistory,
 				closeAction);
@@ -228,9 +279,11 @@ public class ViewCuratorFunctions {
 				"-fx-background: " + PAGE_BACKGROUND + ";"
 				+ "-fx-background-color: " + PAGE_BACKGROUND + ";");
 
-		// Displays the Lesson Details popup
-		detailStage.setScene(new Scene(scroll, 570, 500));
-		detailStage.setResizable(false);
+		// Displays a larger resizable Lesson Details popup
+		detailStage.setScene(new Scene(scroll, 820, 650));
+		detailStage.setMinWidth(680);
+		detailStage.setMinHeight(520);
+		detailStage.setResizable(true);
 		detailStage.showAndWait();
 	}
 
@@ -241,17 +294,49 @@ public class ViewCuratorFunctions {
 	 * <p> Description: Creates the Experiences section and displays each associated
 	 * Experience in its own card. </p>
 	 *
+	 * @param detailStage Lesson Details window that owns the Add Experience form
+	 * @param user active Curator adding the Experience
+	 * @param lesson Lesson receiving the new Experience
 	 * @param experiences collection of Experiences associated with the lesson
+	 * @param onExperienceAdded operation used to reload details after creation
 	 * @return vertically arranged Experience heading and cards
 	 *
 	 */
-	private static VBox createExperienceHistory(ExperiencesList experiences) {
+	private static VBox createExperienceHistory(
+			Stage detailStage,
+			User user,
+			LessonsLearned lesson,
+			ExperiencesList experiences,
+			Runnable onExperienceAdded) {
 		Label heading = new Label("EXPERIENCES");
 		heading.setStyle(
 				"-fx-font-family: 'Helvetica';"
 				+ "-fx-font-size: 12;"
 				+ "-fx-font-weight: bold;"
 				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
+
+		// Opens the existing Add Experience form for the selected Lesson
+		Button addExperience = new Button("Add");
+		styleSecondaryButton(addExperience);
+		addExperience.setMinWidth(82);
+		addExperience.setPrefWidth(82);
+		addExperience.setMinHeight(34);
+		addExperience.setPrefHeight(34);
+		addExperience.setOnAction((_) -> ControllerExperience.displayAddExperience(
+				detailStage,
+				user,
+				lesson.getLessonId(),
+				() -> {
+					detailStage.close();
+					if (onExperienceAdded != null) {
+						onExperienceAdded.run();
+					}
+				}));
+
+		// Aligns the Add action to the right of the Experiences heading
+		HBox.setHgrow(heading, Priority.ALWAYS);
+		HBox experienceActions = new HBox(16, heading, addExperience);
+		experienceActions.setAlignment(Pos.CENTER_LEFT);
 
 		VBox cards = new VBox(12);
 		if (experiences == null || experiences.isEmpty()) {
@@ -286,19 +371,31 @@ public class ViewCuratorFunctions {
 				Button effortLockButton = setupExperienceLockButton(experience, "effort",
 						experience.getEffortLocked());
 
+				// Places the complete Experience lock beside its heading
+				HBox.setHgrow(experienceHeading, Priority.ALWAYS);
+				HBox experienceHeader = new HBox(16, experienceHeading, expLockButton);
+				experienceHeader.setAlignment(Pos.CENTER_LEFT);
+
 				VBox card = new VBox(
-						9,
-						experienceHeading,
-						expLockButton,
+						12,
+						experienceHeader,
 						createDetailLabel("Author", experience.getAuthor()),
-						createDetailLabel("Time Spent", experience.getTime() + " hours"),
-						timeLockButton,
-						createDetailLabel("What Was Done", experience.getWhat()),
-						whatLockButton,
-						createDetailLabel("How It Was Done", experience.getHow()),
-						howLockButton,
-						createDetailLabel("Team Effort", experience.getEffort()),
-						effortLockButton);
+						createLockableDetailRow(
+								"Time Spent",
+								experience.getTime() + " hours",
+								timeLockButton),
+						createLockableDetailRow(
+								"What Was Done",
+								experience.getWhat(),
+								whatLockButton),
+						createLockableDetailRow(
+								"How It Was Done",
+								experience.getHow(),
+								howLockButton),
+						createLockableDetailRow(
+								"Team Effort",
+								experience.getEffort(),
+								effortLockButton));
 				card.setPadding(new Insets(16));
 				card.setStyle(
 						"-fx-background-color: " + SURFACE_COLOR + ";"
@@ -310,7 +407,7 @@ public class ViewCuratorFunctions {
 			}
 		}
 
-		return new VBox(10, heading, cards);
+		return new VBox(10, experienceActions, cards);
 	}
 
 	/******
@@ -322,7 +419,6 @@ public class ViewCuratorFunctions {
 	 *
 	 * @param name field name displayed above the value
 	 * @param value information displayed beneath the field name
-	 * @param locked lock status of the field
 	 * @return vertically arranged field name and value
 	 *
 	 */
@@ -342,6 +438,32 @@ public class ViewCuratorFunctions {
 				+ "-fx-font-size: 12;"
 				+ "-fx-text-fill: " + PRIMARY_TEXT + ";");
 		return new VBox(3, nameLabel, valueLabel);
+	}
+
+	/******
+	 *
+	 * <p> Method: createLockableDetailRow() </p>
+	 *
+	 * <p> Description: Places a lesson or Experience field on the left and its
+	 * lock control on the same row at the right. </p>
+	 *
+	 * @param name field name displayed above the value
+	 * @param value information displayed beneath the field name
+	 * @param lockButton lock control associated with the field
+	 * @return horizontally aligned field information and lock control
+	 *
+	 */
+	private static HBox createLockableDetailRow(
+			String name,
+			String value,
+			Button lockButton) {
+		VBox details = createDetailLabel(name, value);
+		HBox.setHgrow(details, Priority.ALWAYS);
+
+		HBox row = new HBox(16, details, lockButton);
+		row.setAlignment(Pos.CENTER_LEFT);
+		row.setMaxWidth(Double.MAX_VALUE);
+		return row;
 	}
 
 	/******
@@ -479,6 +601,44 @@ public class ViewCuratorFunctions {
 
 	/******
 	 *
+	 * <p> Method: configureHeaderActionSize() </p>
+	 *
+	 * <p> Description: Gives each Lesson Details header action the same dimensions
+	 * so its full label remains visible. </p>
+	 *
+	 * @param button header action receiving the standard dimensions
+	 *
+	 */
+	private static void configureHeaderActionSize(Button button) {
+		button.setMinWidth(105);
+		button.setPrefWidth(105);
+		button.setMaxWidth(105);
+		button.setMinHeight(34);
+		button.setPrefHeight(34);
+		button.setMaxHeight(34);
+	}
+
+	/******
+	 *
+	 * <p> Method: configureLockButtonSize() </p>
+	 *
+	 * <p> Description: Gives each field lock control the same dimensions for
+	 * consistent right-side alignment. </p>
+	 *
+	 * @param button lock control receiving the standard dimensions
+	 *
+	 */
+	private static void configureLockButtonSize(Button button) {
+		button.setMinWidth(82);
+		button.setPrefWidth(82);
+		button.setMaxWidth(82);
+		button.setMinHeight(34);
+		button.setPrefHeight(34);
+		button.setMaxHeight(34);
+	}
+
+	/******
+	 *
 	 * <p> Method: showMessage() </p>
 	 *
 	 * <p> Description: Displays a styled success or error message associated with
@@ -547,6 +707,7 @@ public class ViewCuratorFunctions {
 	protected static Button setupLessonLockButton(LessonsLearned lesson, String field,
 			boolean currentStatus) {
 		Button resultButton = new Button("");
+		configureLockButtonSize(resultButton);
 		
 		if (currentStatus) {
 			resultButton.setText("Unlock");
@@ -590,6 +751,7 @@ public class ViewCuratorFunctions {
 	protected static Button setupExperienceLockButton(Experience experience, String field,
 			boolean currentStatus) {
 		Button resultButton = new Button("");
+		configureLockButtonSize(resultButton);
 		
 		if (currentStatus) {
 			resultButton.setText("Unlock");

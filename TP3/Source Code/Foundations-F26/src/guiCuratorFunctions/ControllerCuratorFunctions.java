@@ -19,7 +19,9 @@ import javafx.stage.Stage;
  * @author Caleb Beaven
  * @author Krithik Duraisamy
  *
- * @version 1.0         2026-11-27
+	 * @version 1.0         2026-11-27
+	 * @version 1.1         2026-11-29 Added lesson publication handling
+	 * @version 1.2         2026-11-29 Added Curator Experience creation
  *
  */
 
@@ -48,7 +50,8 @@ public class ControllerCuratorFunctions {
 	 * @param user active curator requesting the lesson
 	 * @param lessonId unique identifier of the requested lesson
 	 * @param onUpdate operation used to open the Update Lesson form
-	 * @param onDeleted operation used to refresh the calling page after deletion
+	 * @param onLessonChanged operation used to refresh the calling page after a change
+	 * @param onExperienceAdded operation used to reload details after adding an Experience
 	 *
 	 */
 	public static void displayLessonDetails(
@@ -56,7 +59,8 @@ public class ControllerCuratorFunctions {
 			User user,
 			int lessonId,
 			Runnable onUpdate,
-			Runnable onDeleted) {
+			Runnable onLessonChanged,
+			Runnable onExperienceAdded) {
 
 		// Reads the active contributor's username
 		//String author = user == null ? "" : user.getUserName();
@@ -82,10 +86,42 @@ public class ControllerCuratorFunctions {
 		// Displays the Lesson Details and Experience history
 		ViewCuratorFunctions.displayLessonDetails(
 				owner,
+				user,
 				lesson,
 				experiences,
 				onUpdate,
-				onDeleted);
+				onLessonChanged,
+				onExperienceAdded);
+	}
+
+	/******
+	 *
+	 * <p> Method: handleTogglePublication() </p>
+	 *
+	 * <p> Description: Publishes an unpublished lesson or unpublishes a published
+	 * lesson after the Model verifies the active Curator. </p>
+	 *
+	 * @param user active Curator requesting the publication change
+	 * @param lesson lesson whose publication status should change
+	 * @return true when the database and lesson object are updated
+	 *
+	 */
+	protected static boolean handleTogglePublication(User user, LessonsLearned lesson) {
+		if (lesson == null) {
+			throw new IllegalArgumentException("Select a lesson before changing publication status");
+		}
+
+		boolean shouldPublish = !lesson.isPublished();
+		boolean updated = ModelCuratorFunctions.changePublicationStatus(
+				user,
+				lesson.getLessonId(),
+				shouldPublish);
+
+		if (updated) {
+			lesson.setPublished(shouldPublish);
+		}
+
+		return updated;
 	}
 
 	/******
@@ -156,6 +192,10 @@ public class ControllerCuratorFunctions {
 			
 		case "category":
 			lesson.setCategoryLocked(!lesson.isCategoryLocked());
+			break;
+
+		case "author":
+			lesson.setAuthorLocked(!lesson.isAuthorLocked());
 			break;
 			
 		case "problem":

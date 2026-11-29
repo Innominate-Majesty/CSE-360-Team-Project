@@ -57,9 +57,9 @@ public class ModelCuratorHome {
 	 *
 	 * <p> Method: searchLessons() </p>
 	 *
-	 * <p> Description: Returns the lessons whose title, author, category, problem
-	 * description, or solution contains every word of the search text. A blank
-	 * search returns every lesson. </p>
+	 * <p> Description: Returns the lessons whose lesson ID, title, author, category,
+	 * problem description, or solution contains every word of the search text. A
+	 * blank search returns every lesson. </p>
 	 *
 	 * @param lessons specifies the lessons being searched
 	 * @param query specifies the search text entered by the Curator
@@ -79,7 +79,8 @@ public class ModelCuratorHome {
 		for (LessonsLearned lesson : lessons.getLessons()) {
 
 			// Combines every searchable field into one lowercase string
-			String searchable = (nullToEmpty(lesson.getTitle()) + " "
+			String searchable = (lesson.getLessonId() + " "
+					+ nullToEmpty(lesson.getTitle()) + " "
 					+ nullToEmpty(lesson.getAuthor()) + " "
 					+ nullToEmpty(lesson.getCategory()) + " "
 					+ nullToEmpty(lesson.getProblemDescription()) + " "
@@ -104,25 +105,6 @@ public class ModelCuratorHome {
 
 	/******
 	 *
-	 * <p> Method: getLessonSummaries() </p>
-	 *
-	 * <p> Description: Builds a "Title (Category)" summary for every lesson so AI
-	 * search suggestions can relate to lessons that actually exist. </p>
-	 *
-	 * @param lessons specifies the lessons to summarize
-	 * @return one summary string for each lesson
-	 *
-	 */
-	protected static List<String> getLessonSummaries(LessonsLearnedList lessons) {
-		List<String> summaries = new ArrayList<>();
-		for (LessonsLearned lesson : lessons.getLessons()) {
-			summaries.add(lesson.getTitle() + " (" + lesson.getCategory() + ")");
-		}
-		return summaries;
-	}
-	
-	/******
-	 *
 	 * <p> Method: nullToEmpty() </p>
 	 *
 	 * <p> Description: Converts a missing text value into an empty string so a
@@ -136,60 +118,6 @@ public class ModelCuratorHome {
 		return value == null ? "" : value;
 	}
 
-	/******
-	 *
-	 * <p> Method: publishLesson() </p>
-	 *
-	 * <p> Description: Verifies the active user's Curator role before publishing
-	 * the selected lesson. </p>
-	 *
-	 * @param activeUser specifies the user requesting the publication change
-	 * @param lessonId specifies the lesson that should be published
-	 * @return true when the lesson exists and was published; otherwise, false
-	 * @throws SecurityException when the active user does not have the Curator role
-	 *
-	 */
-	protected static boolean publishLesson(User activeUser, int lessonId) {
-		verifyCurator(activeUser);
-		return theDatabase.publishLesson(lessonId);
-	}
-
-	/******
-	 *
-	 * <p> Method: unpublishLesson() </p>
-	 *
-	 * <p> Description: Verifies the active user's Curator role before removing the
-	 * selected lesson from the Viewer collection. </p>
-	 *
-	 * @param activeUser specifies the user requesting the publication change
-	 * @param lessonId specifies the lesson that should be unpublished
-	 * @return true when the lesson exists and was unpublished; otherwise, false
-	 * @throws SecurityException when the active user does not have the Curator role
-	 *
-	 */
-	protected static boolean unpublishLesson(User activeUser, int lessonId) {
-		verifyCurator(activeUser);
-		return theDatabase.unpublishLesson(lessonId);
-	}
-
-	/******
-	 *
-	 * <p> Method: verifyCurator() </p>
-	 *
-	 * <p> Description: Prevents publication methods from running unless the active
-	 * user has the Curator role. </p>
-	 *
-	 * @param activeUser specifies the user whose Curator role is checked
-	 * @throws SecurityException when the user is missing or is not a Curator
-	 *
-	 */
-	private static void verifyCurator(User activeUser) {
-		if (activeUser == null || !activeUser.getNewCurator()) {
-			throw new SecurityException(
-					"Only a Curator can change lesson publication status.");
-		}
-	}
-	
 	/******
 	 * 
 	 * <p> Method: getLessonById() </p>
