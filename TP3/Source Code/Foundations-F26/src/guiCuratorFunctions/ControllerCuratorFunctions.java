@@ -63,6 +63,7 @@ public class ControllerCuratorFunctions {
 
 		// Reads the active contributor's username
 		activeUser = user;
+		
 		//String author = user == null ? "" : user.getUserName();
 
 		// Retrieves the contributor-owned lesson
