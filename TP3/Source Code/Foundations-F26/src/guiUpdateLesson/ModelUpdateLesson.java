@@ -176,6 +176,21 @@ public class ModelUpdateLesson {
 	
 	/******
 	 *
+	 * <p> Method: isStatsVisible() </p>
+	 *
+	 * <p> Description: Reports whether the Curator has made the lesson's time and
+	 * effort information visible to Contributors. </p>
+	 *
+	 * @param lessonId unique identifier of the lesson
+	 * @return true when the information may be displayed and edited
+	 *
+	 */
+	protected static boolean isStatsVisible(int lessonId) {
+		return theDatabase.isLessonStatsVisible(lessonId);
+	}
+	
+	/******
+	 *
 	 * <p> Method: requestAIAssistance() </p>
 	 *
 	 * <p> Description: Builds an AIRequest from the current update form values

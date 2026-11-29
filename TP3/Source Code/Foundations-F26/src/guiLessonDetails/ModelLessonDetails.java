@@ -74,6 +74,21 @@ public class ModelLessonDetails {
 	protected static ExperiencesList getExperiencesForLesson(int lessonId) {
 		return theDatabase.getAllExperiencesForLesson(lessonId);
 	}
+	
+	/******
+	 *
+	 * <p> Method: isStatsVisible() </p>
+	 *
+	 * <p> Description: Reports whether the Curator has made the lesson's time and
+	 * effort information visible to Contributors. </p>
+	 *
+	 * @param lessonId unique identifier of the lesson
+	 * @return true when the information may be displayed
+	 *
+	 */
+	protected static boolean isStatsVisible(int lessonId) {
+		return theDatabase.isLessonStatsVisible(lessonId);
+	}
 
 	/******
 	 *

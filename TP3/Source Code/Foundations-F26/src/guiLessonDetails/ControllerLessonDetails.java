@@ -79,12 +79,16 @@ public class ControllerLessonDetails {
 		// Retrieves every Experience associated with the lesson
 		ExperiencesList experiences =
 				ModelLessonDetails.getExperiencesForLesson(lessonId);
+		
+		// Checks whether the Curator allows time and effort information to be shown
+				boolean statsVisible = ModelLessonDetails.isStatsVisible(lessonId);
 
 		// Displays the Lesson Details and Experience history
 		ViewLessonDetails.displayLessonDetails(
 				owner,
 				lesson,
 				experiences,
+				statsVisible,
 				onUpdate,
 				onDeleted);
 	}

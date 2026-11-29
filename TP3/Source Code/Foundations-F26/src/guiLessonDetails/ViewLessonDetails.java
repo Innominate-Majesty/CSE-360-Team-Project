@@ -78,6 +78,7 @@ public class ViewLessonDetails {
 	 * @param owner window that owns the Lesson Details popup
 	 * @param lesson lesson whose information is displayed
 	 * @param experiences Experiences associated with the lesson
+	 * @param statsVisible true when the Curator allows time and effort to be shown
 	 * @param onUpdate operation used to open the Update Lesson form
 	 * @param onDeleted operation used to refresh the calling page after deletion
 	 *
@@ -86,6 +87,7 @@ public class ViewLessonDetails {
 			Stage owner,
 			LessonsLearned lesson,
 			ExperiencesList experiences,
+			boolean statsVisible,
 			Runnable onUpdate,
 			Runnable onDeleted) {
 
@@ -117,7 +119,10 @@ public class ViewLessonDetails {
 				createDetailLabel("Solution", lesson.getSolution()));
 
 		// Creates the complete Experience-history section
-		VBox experienceHistory = createExperienceHistory(experiences);
+		VBox experienceHistory = createExperienceHistory(experiences, statsVisible);
+		
+		// Creates the combined time and effort summary (or the hidden notice)
+				VBox statsSummary = createStatsSummary(experiences, statsVisible);
 
 		// Creates and styles the Update action
 		Button update = new Button("Update");
@@ -163,6 +168,7 @@ public class ViewLessonDetails {
 				16,
 				header,
 				lessonDetails,
+				statsSummary,
 				experienceHistory,
 				closeAction);
 		content.setPadding(new Insets(24));
@@ -189,10 +195,11 @@ public class ViewLessonDetails {
 	 * Experience in its own card. </p>
 	 *
 	 * @param experiences collection of Experiences associated with the lesson
+	 * @param statsVisible true when time and effort may be displayed
 	 * @return vertically arranged Experience heading and cards
 	 *
 	 */
-	private static VBox createExperienceHistory(ExperiencesList experiences) {
+	private static VBox createExperienceHistory(ExperiencesList experiences, boolean statsVisible) {
 		Label heading = new Label("EXPERIENCES");
 		heading.setStyle(
 				"-fx-font-family: 'Helvetica';"
@@ -221,11 +228,17 @@ public class ViewLessonDetails {
 				VBox card = new VBox(
 						9,
 						experienceHeading,
-						createDetailLabel("Author", experience.getAuthor()),
-						createDetailLabel("Time Spent", experience.getTime() + " hours"),
-						createDetailLabel("What Was Done", experience.getWhat()),
-						createDetailLabel("How It Was Done", experience.getHow()),
-						createDetailLabel("Team Effort", experience.getEffort()));
+						createDetailLabel("Author", experience.getAuthor()));
+				if (statsVisible) {
+					card.getChildren().add(
+							createDetailLabel("Time Spent", experience.getTime() + " hours"));
+				}
+				card.getChildren().add(createDetailLabel("What Was Done", experience.getWhat()));
+				card.getChildren().add(createDetailLabel("How It Was Done", experience.getHow()));
+				if (statsVisible) {
+					card.getChildren().add(
+							createDetailLabel("Team Effort", experience.getEffort()));
+				}
 				card.setPadding(new Insets(16));
 				card.setStyle(
 						"-fx-background-color: " + SURFACE_COLOR + ";"
@@ -238,6 +251,55 @@ public class ViewLessonDetails {
 		}
 
 		return new VBox(10, heading, cards);
+	}
+	
+	/******
+	 *
+	 * <p> Method: createStatsSummary() </p>
+	 *
+	 * <p> Description: Creates the combined time summary when the Curator allows
+	 * it, or a notice that the information is hidden. </p>
+	 *
+	 * @param experiences collection of Experiences associated with the lesson
+	 * @param statsVisible true when time and effort may be displayed
+	 * @return vertically arranged summary heading and content
+	 *
+	 */
+	private static VBox createStatsSummary(ExperiencesList experiences, boolean statsVisible) {
+		Label heading = new Label("TIME AND EFFORT SUMMARY");
+		heading.setStyle(
+				"-fx-font-family: 'Helvetica';"
+				+ "-fx-font-size: 12;"
+				+ "-fx-font-weight: bold;"
+				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
+
+		if (!statsVisible) {
+			Label note = new Label(
+					"The Curator has not made time and effort information visible for this lesson");
+			note.setWrapText(true);
+			note.setStyle(
+					"-fx-font-family: 'Helvetica';"
+					+ "-fx-font-size: 12;"
+					+ "-fx-text-fill: " + SECONDARY_TEXT + ";");
+			return new VBox(10, heading, note);
+		}
+
+		int count = experiences == null ? 0 : experiences.size();
+		double total = 0;
+		if (experiences != null) {
+			for (Experience experience : experiences.getExperiences()) {
+				total += experience.getTime();
+			}
+		}
+		double average = count == 0 ? 0 : total / count;
+
+		return new VBox(
+				10,
+				heading,
+				createDetailLabel("Experiences", String.valueOf(count)),
+				createDetailLabel("Total Time Spent", String.format("%.1f hours", total)),
+				createDetailLabel("Average Time per Experience",
+						String.format("%.1f hours", average)));
 	}
 
 	/******

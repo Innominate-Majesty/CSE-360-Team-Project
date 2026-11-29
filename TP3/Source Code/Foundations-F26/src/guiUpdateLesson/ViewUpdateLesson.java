@@ -106,6 +106,7 @@ public class ViewUpdateLesson {
 	 * @param owner window that owns the Update Lesson form
 	 * @param lesson lesson whose details are being updated
 	 * @param experiences Experiences associated with the lesson
+	 * @param statsVisible true when the Curator allows time and effort to be shown
 	 * @param onUpdated operation used to refresh the calling page
 	 * @param onCancel operation used to return to the previous page
 	 *
@@ -114,6 +115,7 @@ public class ViewUpdateLesson {
 			Stage owner,
 			LessonsLearned lesson,
 			ExperiencesList experiences,
+			boolean statsVisible,
 			Runnable onUpdated,
 			Runnable onCancel) {
 
@@ -204,7 +206,8 @@ public class ViewUpdateLesson {
 				time,
 				whatWasDoneArea,
 				howItWasDoneArea,
-				teamEffortArea));
+				teamEffortArea,
+				statsVisible));
 
 		// Selects the first Experience or disables unavailable controls
 		if (!experienceId.getItems().isEmpty()) {
@@ -215,7 +218,8 @@ public class ViewUpdateLesson {
 					time,
 					whatWasDoneArea,
 					howItWasDoneArea,
-					teamEffortArea);
+					teamEffortArea,
+					statsVisible);
 		} else {
 			experienceId.setPromptText("No Experiences available");
 			experienceId.setDisable(true);
@@ -224,6 +228,16 @@ public class ViewUpdateLesson {
 			howItWasDoneArea.setDisable(true);
 			teamEffortArea.setDisable(true);
 		}
+		
+		// Hides time and effort from the Contributor when the Curator has not allowed it
+				if (!statsVisible) {
+					time.clear();
+					teamEffortArea.clear();
+					time.setDisable(true);
+					teamEffortArea.setDisable(true);
+					time.setPromptText("Hidden by the Curator");
+					teamEffortArea.setPromptText("Hidden by the Curator");
+				}
 
 		// Adds the headings and controls to the form
 		grid.add(heading, 0, 0, 2, 1);
@@ -251,6 +265,9 @@ public class ViewUpdateLesson {
 				FIELD_WHAT_WAS_DONE,
 				FIELD_HOW_IT_WAS_DONE,
 				FIELD_TEAM_EFFORT));
+		if (statsVisible) {
+			targetFieldCombo.getItems().add(FIELD_TEAM_EFFORT);
+		}
 		targetFieldCombo.setValue(FIELD_SOLUTION);
 		targetFieldCombo.setPrefWidth(455);
 		targetFieldCombo.setStyle(
@@ -349,6 +366,7 @@ public class ViewUpdateLesson {
 				whatWasDoneArea.getText(),
 				howItWasDoneArea.getText(),
 				teamEffortArea.getText(),
+				statsVisible,
 				onUpdated));
 
 		// Makes the complete form scrollable and displays it
@@ -551,6 +569,7 @@ public class ViewUpdateLesson {
 	 * @param whatWasDone What Was Done field
 	 * @param howItWasDone How It Was Done field
 	 * @param teamEffort Team Effort field
+	 * @param statsVisible true when time and effort may be displayed
 	 *
 	 */
 	private static void populateExperienceFields(
@@ -559,7 +578,8 @@ public class ViewUpdateLesson {
 			TextField time,
 			TextArea whatWasDone,
 			TextArea howItWasDone,
-			TextArea teamEffort) {
+			TextArea teamEffort,
+			boolean statsVisible) {
 		if (experienceId == null) {
 			return;
 		}
@@ -572,7 +592,10 @@ public class ViewUpdateLesson {
 		time.setText(String.valueOf(experience.getTime()));
 		whatWasDone.setText(experience.getWhat());
 		howItWasDone.setText(experience.getHow());
-		teamEffort.setText(experience.getEffort());
+		if (statsVisible) {
+			time.setText(String.valueOf(experience.getTime()));
+			teamEffort.setText(experience.getEffort());
+		}
 	}
 
 	/******

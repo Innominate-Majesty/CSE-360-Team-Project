@@ -144,6 +144,26 @@ public class ViewCuratorFunctions {
 		
 		Button titleLockButton = setupLessonLockButton(lesson, "title", lesson.isTitleLocked());
 		
+		// Creates the control that decides whether Contributors can see time and effort
+				Label statsLabel = new Label("Contributors can see time and effort:");
+				statsLabel.setStyle(
+						"-fx-font-family: 'Helvetica';"
+						+ "-fx-font-size: 10;"
+						+ "-fx-font-weight: bold;"
+						+ "-fx-text-fill: " + ACCENT_COLOR + ";");
+
+				boolean[] statsVisible = { ControllerCuratorFunctions.isStatsVisible(lesson.getLessonId()) };
+				Button statsButton = new Button();
+				updateStatsButton(statsButton, statsVisible[0]);
+				statsButton.setOnAction((_) -> {
+					boolean next = !statsVisible[0];
+					if (ControllerCuratorFunctions.handleSetStatsVisible(
+							detailStage, lesson.getLessonId(), next)) {
+						statsVisible[0] = next;
+						updateStatsButton(statsButton, next);
+					}
+				});
+		
 		Button categoryLockButton = setupLessonLockButton(lesson, "category",
 				lesson.isCategoryLocked());
 		
@@ -215,6 +235,8 @@ public class ViewCuratorFunctions {
 				lessonLockButton,
 				titleLockedLabel,
 				titleLockButton,
+				statsLabel,
+				statsButton,
 				lessonDetails,
 				experienceHistory,
 				closeAction);
@@ -232,6 +254,27 @@ public class ViewCuratorFunctions {
 		detailStage.setScene(new Scene(scroll, 570, 500));
 		detailStage.setResizable(false);
 		detailStage.showAndWait();
+	}
+	
+	/******
+	 *
+	 * <p> Method: updateStatsButton() </p>
+	 *
+	 * <p> Description: Shows whether Contributors can currently see the lesson's time
+	 * and effort information. </p>
+	 *
+	 * @param button the visibility button being updated
+	 * @param visible true when the information is visible to Contributors
+	 *
+	 */
+	private static void updateStatsButton(Button button, boolean visible) {
+		if (visible) {
+			button.setText("Visible - click to hide");
+			stylePrimaryButton(button);
+		} else {
+			button.setText("Hidden - click to show");
+			styleSecondaryButton(button);
+		}
 	}
 
 	/******
