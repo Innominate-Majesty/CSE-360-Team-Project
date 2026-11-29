@@ -13,6 +13,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -35,11 +36,13 @@ import javafx.stage.Stage;
  * @author Krithik Duraisamy
  *
  * @version 1.0         2026-11-27 Initial version
-	 * @version 1.1         2026-11-29 Added lesson publication controls
-	 * @version 1.2         2026-11-29 Improved the Lesson Details action layout
-	 * @version 1.3         2026-11-29 Aligned lock controls with their fields
-	 * @version 1.4         2026-11-29 Enlarged the Lesson Details popup
-	 * @version 1.5         2026-11-29 Added Experience creation from Lesson Details
+ * @version 1.1         2026-11-29 Added lesson publication controls
+ * @version 1.2         2026-11-29 Improved the Lesson Details action layout
+ * @version 1.3         2026-11-29 Aligned lock controls with their fields
+ * @version 1.4         2026-11-29 Enlarged the Lesson Details popup
+ * @version 1.5         2026-11-29 Added Experience creation from Lesson Details
+ * @version 1.6         2026-11-29 Right-aligned the Add Experience action
+ * @version 1.7         2026-11-29 Refined lesson lock and insight controls
  *
  */
 
@@ -130,6 +133,7 @@ public class ViewCuratorFunctions {
 
 		Button insightButton = new Button("Insights");
 		stylePrimaryButton(insightButton);
+		configureHeaderActionSize(insightButton);
 		insightButton.setOnAction((_) -> {
 			String aiResponse = ExperienceInsightService.analyze(lesson, experiences);
 			alertInsights.setHeaderText(aiResponse);
@@ -140,9 +144,10 @@ public class ViewCuratorFunctions {
 		Label statsLabel = new Label("Contributors can see time and effort:");
 		statsLabel.setStyle(
 				"-fx-font-family: 'Helvetica';"
-				+ "-fx-font-size: 10;"
+				+ "-fx-font-size: 12;"
 				+ "-fx-font-weight: bold;"
 				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
+		statsLabel.setMaxWidth(Double.MAX_VALUE);
 
 		boolean[] statsVisible = { ControllerCuratorFunctions.isStatsVisible(lesson.getLessonId()) };
 		Button statsButton = new Button();
@@ -156,6 +161,11 @@ public class ViewCuratorFunctions {
 			}
 		});
 
+		// Places the Contributor visibility setting on one consistent row
+		HBox.setHgrow(statsLabel, Priority.ALWAYS);
+		HBox statsRow = new HBox(16, statsLabel, statsButton);
+		statsRow.setAlignment(Pos.CENTER_LEFT);
+
 		// Creates the complete lesson and field lock controls
 		Button lessonLockButton = new Button("");
 		Button titleLockButton = new Button("");
@@ -166,11 +176,22 @@ public class ViewCuratorFunctions {
 
 		updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
 				authorLockButton, problemLockButton, solutionLockButton);
+		configureHeaderActionSize(lessonLockButton);
+		Tooltip lessonLockTooltip = new Tooltip(
+				lesson.isLocked()
+						? "Unlock the entire lesson"
+						: "Lock the entire lesson");
+		lessonLockButton.setTooltip(lessonLockTooltip);
 
 		lessonLockButton.setOnAction((_) -> {
 			ControllerCuratorFunctions.handleLockUnlockLesson(lesson, "lesson");
 			updateLessonButtons(lesson, lessonLockButton, titleLockButton, categoryLockButton,
 					authorLockButton, problemLockButton, solutionLockButton);
+			configureHeaderActionSize(lessonLockButton);
+			lessonLockTooltip.setText(
+					lesson.isLocked()
+							? "Unlock the entire lesson"
+							: "Lock the entire lesson");
 		});
 
 		titleLockButton.setOnAction((_) -> {
@@ -205,10 +226,6 @@ public class ViewCuratorFunctions {
 		// Creates the Lesson Details section
 		VBox lessonDetails = new VBox(
 				14,
-				createLockableDetailRow(
-						"Lesson Editing",
-						"Lock or unlock the complete lesson",
-						lessonLockButton),
 				createDetailLabel("Lesson ID", String.valueOf(lesson.getLessonId())),
 				createLockableDetailRow("Category", lesson.getCategory(), categoryLockButton),
 				createLockableDetailRow("Author", lesson.getAuthor(), authorLockButton),
@@ -296,9 +313,9 @@ public class ViewCuratorFunctions {
 		HBox headerActions = new HBox(10, publish, update, delete);
 		headerActions.setAlignment(Pos.CENTER_RIGHT);
 
-		// Places the title lock control on the same row as the title
+		// Places Insights and the complete lesson lock beside the title
 		HBox.setHgrow(heading, Priority.ALWAYS);
-		HBox titleRow = new HBox(16, heading, titleLockButton);
+		HBox titleRow = new HBox(10, heading, insightButton, lessonLockButton);
 		titleRow.setAlignment(Pos.CENTER_LEFT);
 
 		// Places publishing actions above the title like a standard content toolbar
@@ -318,9 +335,7 @@ public class ViewCuratorFunctions {
 		VBox content = new VBox(
 				16,
 				header,
-				insightButton,
-				statsLabel,
-				statsButton,
+				statsRow,
 				lessonDetails,
 				experienceHistory,
 				closeAction);
@@ -355,12 +370,15 @@ public class ViewCuratorFunctions {
 	 */
 	private static void updateStatsButton(Button button, boolean visible) {
 		if (visible) {
-			button.setText("Visible - click to hide");
+			button.setText("Visible");
+			button.setTooltip(new Tooltip("Hide time and effort from Contributors"));
 			stylePrimaryButton(button);
 		} else {
-			button.setText("Hidden - click to show");
+			button.setText("Hidden");
+			button.setTooltip(new Tooltip("Show time and effort to Contributors"));
 			styleSecondaryButton(button);
 		}
+		configureHeaderActionSize(button);
 	}
 
 	/******
@@ -410,6 +428,7 @@ public class ViewCuratorFunctions {
 				}));
 
 		// Aligns the Add action to the right of the Experiences heading
+		heading.setMaxWidth(Double.MAX_VALUE);
 		HBox.setHgrow(heading, Priority.ALWAYS);
 		HBox experienceActions = new HBox(16, heading, addExperience);
 		experienceActions.setAlignment(Pos.CENTER_LEFT);
@@ -943,7 +962,6 @@ public class ViewCuratorFunctions {
 	protected static void updateLessonButtons(LessonsLearned lesson, Button lessonLockButton,
 			Button titleLockButton, Button categoryLockButton, Button authorLockButton,
 			Button problemLockButton, Button solutionLockButton) {
-		configureLockButtonSize(lessonLockButton);
 		configureLockButtonSize(titleLockButton);
 		configureLockButtonSize(categoryLockButton);
 		configureLockButtonSize(authorLockButton);
