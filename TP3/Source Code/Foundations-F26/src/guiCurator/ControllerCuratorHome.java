@@ -1,9 +1,12 @@
 package guiCurator;
 
+import java.util.List;
 import entityClasses.LessonsLearned;
 import entityClasses.LessonsLearnedList;
 import guiCuratorFunctions.ControllerCuratorFunctions;
 import guiUpdateLesson.ControllerUpdateLesson;
+import aiServices.SearchSuggestionService;
+import javafx.application.Platform;
 
 /*******
  * <p> Title: ControllerCuratorHome Class. </p>
@@ -49,6 +52,9 @@ public class ControllerCuratorHome {
 	
 	// Stores the search text currently applied to the lesson list
 	private static String currentQuery = "";
+	
+	// Identifies the newest suggestion request so older replies are ignored
+	private static int suggestionRequestId = 0;
 
 	/**
 	 * Default constructor is not used.
@@ -108,6 +114,7 @@ public class ControllerCuratorHome {
 	protected static void performSearch(String query) {
 		currentQuery = query == null ? "" : query.trim();
 		performRefreshLessons();
+		requestSuggestions();
 	}
 	
 	/******
@@ -120,6 +127,46 @@ public class ControllerCuratorHome {
 	protected static void performClearSearch() {
 		ViewCuratorHome.clearSearchField();
 		performSearch("");
+	}
+	
+	/******
+	 *
+	 * <p> Method: requestSuggestions() </p>
+	 *
+	 * <p> Description: Requests three suggested search terms on a background
+	 * thread so the window stays responsive, then displays them. The database is
+	 * read before the thread starts because the database connection is shared and
+	 * must only be used from the JavaFX thread. </p>
+	 *
+	 */
+	private static void requestSuggestions() {
+
+		// Marks this request as the newest one
+		final int requestId = ++suggestionRequestId;
+		final String query = currentQuery;
+
+		// Reads the database here on the JavaFX thread; the worker thread never touches it
+		final List<String> lessonSummaries = ModelCuratorHome.getLessonSummaries(
+				ModelCuratorHome.getAllLessons());
+
+		// Shows "Finding suggestions..." while the AI works
+		ViewCuratorHome.showSuggestionsLoading();
+
+		Thread worker = new Thread(() -> {
+
+			// Blocks for up to about a minute, so it must stay off the JavaFX thread
+			List<String> terms = SearchSuggestionService.suggest(query, lessonSummaries);
+
+			// Updates the screen on the JavaFX thread, unless a newer search replaced this one
+			Platform.runLater(() -> {
+				if (requestId == suggestionRequestId) {
+					ViewCuratorHome.displaySuggestions(terms);
+				}
+			});
+		}, "ai-search-suggestions");
+
+		worker.setDaemon(true);
+		worker.start();
 	}
 	
 	/******

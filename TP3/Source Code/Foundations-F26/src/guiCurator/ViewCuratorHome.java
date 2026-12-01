@@ -1,5 +1,7 @@
 package guiCurator;
 
+import java.util.List;
+
 import database.Database;
 import entityClasses.LessonsLearned;
 import entityClasses.LessonsLearnedList;
@@ -26,6 +28,8 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.stage.Popup;
 import javafx.stage.Stage;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
 
 
 /*******
@@ -131,6 +135,8 @@ public class ViewCuratorHome {
 	protected static TextField field_Search = new TextField();
 	protected static Button button_Search = new Button("Search");
 	protected static Button button_ClearSearch = new Button("Clear");
+	private static Label label_Suggestions = new Label("Try:");
+	private static HBox box_Suggestions = new HBox(8);
 
 	// Stores the lesson and card currently selected by the Curator
 	private static LessonsLearned selectedLesson;
@@ -332,13 +338,21 @@ public class ViewCuratorHome {
 		styleSecondaryButton(button_ClearSearch);
 		button_ClearSearch.setOnAction(
 				(_) -> ControllerCuratorHome.performClearSearch());
+		
+		// Configures the row of AI-recommended search terms
+		label_Suggestions.setFont(Font.font("Helvetica", 12));
+		label_Suggestions.setStyle("-fx-text-fill: " + SECONDARY_TEXT + ";");
+		box_Suggestions.setAlignment(Pos.CENTER_LEFT);
+		box_Suggestions.setLayoutX(30);
+		box_Suggestions.setLayoutY(176);
+		box_Suggestions.getChildren().add(label_Suggestions);
 
 		// Shows Clear only while the search field contains text
 		button_ClearSearch.visibleProperty().bind(
 				field_Search.textProperty().isNotEmpty());
 
 		// Displays the heading above lessons submitted for Curator review
-		setupLabelUI(label_LessonsTitle, "Helvetica", 12, 260, Pos.BASELINE_LEFT, 30, 205);
+		setupLabelUI(label_LessonsTitle, "Helvetica", 12, 260, Pos.BASELINE_LEFT, 30, 215);
 		label_LessonsTitle.setStyle(
 				"-fx-text-fill: " + ACCENT_COLOR + ";"
 				+ "-fx-font-weight: bold;");
@@ -409,6 +423,7 @@ public class ViewCuratorHome {
 				field_Search,
 				button_Search,
 				button_ClearSearch,
+				box_Suggestions,
 				scroll_Lessons,
 				label_Status,
 				line_Separator1,
@@ -461,6 +476,45 @@ public class ViewCuratorHome {
 	 */
 	protected static void clearSearchField() {
 		field_Search.clear();
+	}
+	
+	/******
+	 *
+	 * <p> Method: showSuggestionsLoading() </p>
+	 *
+	 * <p> Description: Replaces the suggestion chips with a loading message while
+	 * the AI service is working. </p>
+	 *
+	 */
+	protected static void showSuggestionsLoading() {
+		label_Suggestions.setText("Finding suggestions...");
+		box_Suggestions.getChildren().setAll(label_Suggestions);
+	}
+
+	/******
+	 *
+	 * <p> Method: displaySuggestions() </p>
+	 *
+	 * <p> Description: Displays one clickable chip for each suggested search term.
+	 * Clicking a chip fills the search field and runs that search. </p>
+	 *
+	 * @param terms specifies the suggested search terms
+	 *
+	 */
+	protected static void displaySuggestions(List<String> terms) {
+		label_Suggestions.setText("Try:");
+		box_Suggestions.getChildren().setAll(label_Suggestions);
+
+		for (String term : terms) {
+			Button chip = new Button(term);
+			chip.setFont(Font.font("Helvetica", 11));
+			styleSecondaryButton(chip);
+			chip.setOnAction((_) -> {
+				field_Search.setText(term);
+				ControllerCuratorHome.performSearch(term);
+			});
+			box_Suggestions.getChildren().add(chip);
+		}
 	}
 
 	/******

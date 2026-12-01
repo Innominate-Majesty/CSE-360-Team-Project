@@ -102,6 +102,25 @@ public class ModelCuratorHome {
 
 		return new LessonsLearnedList(matches);
 	}
+	
+	/******
+	 *
+	 * <p> Method: getLessonSummaries() </p>
+	 *
+	 * <p> Description: Builds a "Title (Category)" summary for every lesson so AI
+	 * search suggestions can relate to lessons that actually exist. </p>
+	 *
+	 * @param lessons specifies the lessons to summarize
+	 * @return one summary string for each lesson
+	 *
+	 */
+	protected static List<String> getLessonSummaries(LessonsLearnedList lessons) {
+		List<String> summaries = new ArrayList<>();
+		for (LessonsLearned lesson : lessons.getLessons()) {
+			summaries.add(lesson.getTitle() + " (" + lesson.getCategory() + ")");
+		}
+		return summaries;
+	}
 
 	/******
 	 *
