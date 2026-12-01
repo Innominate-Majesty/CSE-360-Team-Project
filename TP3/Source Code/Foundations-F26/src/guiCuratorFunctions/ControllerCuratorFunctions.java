@@ -1,5 +1,6 @@
 package guiCuratorFunctions;
 
+import database.Database;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
@@ -29,6 +30,9 @@ public class ControllerCuratorFunctions {
 	
 	// Stores the Curator using the Lesson Details window
 	private static User activeUser;
+	
+	// Provides access to the shared application database
+	private static final Database theDatabase = applicationMain.FoundationsMain.database;
 
 	/******
 	 *
@@ -267,6 +271,8 @@ public class ControllerCuratorFunctions {
 		default:
 			throw new IllegalArgumentException("Attempted to toggle lock of invalid field");
 		}
+		
+		theDatabase.updateLesson(lesson);
 	}
 	
 	/******
@@ -304,5 +310,7 @@ public class ControllerCuratorFunctions {
 		default:
 			throw new IllegalArgumentException("Attempted to toggle lock of invalid field");
 		}
+		
+		theDatabase.updateExperience(experience);
 	}
 }
