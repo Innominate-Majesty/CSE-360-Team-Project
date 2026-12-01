@@ -1,5 +1,8 @@
 package guiViewer;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import database.Database;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
@@ -58,6 +61,35 @@ public class ModelViewerHome {
 
 		// Retrieves only lessons marked as published in the database
 		return theDatabase.getAllPublishedLessons();
+	}
+
+	/******
+	 *
+	 * <p> Method: getLessonSummaries() </p>
+	 *
+	 * <p> Description: Builds a title and category summary for each published
+	 * lesson so search suggestions only use content available to Viewers. </p>
+	 *
+	 * @param lessons published lessons being summarized
+	 * @return one summary string for each published lesson
+	 *
+	 */
+
+	protected static List<String> getLessonSummaries(LessonsLearnedList lessons) {
+
+		// Stores the published lesson summaries shared with the suggestion service
+		List<String> summaries = new ArrayList<>();
+
+		if (lessons == null) {
+			return summaries;
+		}
+
+		// Combines each published lesson title and category
+		for (LessonsLearned lesson : lessons.getLessons()) {
+			summaries.add(lesson.getTitle() + " (" + lesson.getCategory() + ")");
+		}
+
+		return summaries;
 	}
 
 	/******

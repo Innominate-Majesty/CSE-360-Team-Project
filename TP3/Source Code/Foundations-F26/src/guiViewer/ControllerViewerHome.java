@@ -1,8 +1,12 @@
 package guiViewer;
 
+import java.util.List;
+
+import aiServices.SearchSuggestionService;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
 import entityClasses.LessonsLearnedList;
+import javafx.application.Platform;
 
 /******
  *
@@ -24,6 +28,9 @@ import entityClasses.LessonsLearnedList;
  */
 
 public class ControllerViewerHome {
+
+	// Stores the newest suggestion request so older responses can be ignored
+	private static int suggestionRequestId = 0;
 
 	/******
 	 *
@@ -54,6 +61,9 @@ public class ControllerViewerHome {
 
 		// Displays the complete published lesson collection
 		ViewViewerHome.displayPublishedLessons(lessons);
+
+		// Suggests searches using only lessons available to Viewers
+		requestSuggestions("", lessons);
 	}
 
 	/******
@@ -82,6 +92,52 @@ public class ControllerViewerHome {
 
 		// Displays the matching lesson cards and search-result heading
 		ViewViewerHome.displaySearchResults(matches, query.trim());
+
+		// Updates suggestions using the current search and published lesson collection
+		requestSuggestions(query.trim(), ModelViewerHome.getAllPublishedLessons());
+	}
+
+	/******
+	 *
+	 * <p> Method: requestSuggestions() </p>
+	 *
+	 * <p> Description: Requests three search suggestions on a background thread
+	 * and displays the newest response without blocking the Viewer page. </p>
+	 *
+	 * @param query current Viewer search text
+	 * @param lessons published lessons available to the Viewer
+	 *
+	 */
+	private static void requestSuggestions(
+			String query,
+			LessonsLearnedList lessons) {
+
+		// Marks this request as the newest suggestion request
+		final int requestId = ++suggestionRequestId;
+
+		// Builds summaries before leaving the JavaFX thread
+		final List<String> lessonSummaries =
+				ModelViewerHome.getLessonSummaries(lessons);
+
+		// Shows a loading message while the service is working
+		ViewViewerHome.showSuggestionsLoading();
+
+		Thread worker = new Thread(() -> {
+
+			// Requests suggestions without blocking the JavaFX thread
+			List<String> terms =
+					SearchSuggestionService.suggest(query, lessonSummaries);
+
+			// Displays only the newest suggestion response
+			Platform.runLater(() -> {
+				if (requestId == suggestionRequestId) {
+					ViewViewerHome.displaySuggestions(terms);
+				}
+			});
+		}, "viewer-search-suggestions");
+
+		worker.setDaemon(true);
+		worker.start();
 	}
 
 	/******

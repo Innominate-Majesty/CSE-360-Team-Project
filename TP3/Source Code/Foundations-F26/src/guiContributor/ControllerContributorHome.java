@@ -1,5 +1,8 @@
 package guiContributor;
 
+import java.util.List;
+
+import aiServices.SearchSuggestionService;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
@@ -8,6 +11,7 @@ import guiCreateLesson.ViewCreateLesson;
 import guiExperience.ControllerExperience;
 import guiLessonDetails.ControllerLessonDetails;
 import guiUpdateLesson.ControllerUpdateLesson;
+import javafx.application.Platform;
 
 /*******
  * <p> Title: ControllerContributorHome Class. </p>
@@ -34,6 +38,9 @@ import guiUpdateLesson.ControllerUpdateLesson;
  * 
  */
 public class ControllerContributorHome {
+
+	// Stores the newest suggestion request so older responses can be ignored
+	private static int suggestionRequestId = 0;
 
     /******
      * <p> Constructor: ControllerContributorHome() </p>
@@ -114,6 +121,50 @@ public class ControllerContributorHome {
             ViewContributorHome.displayMyLessons(list);
         }
     }
+
+	/******
+	 *
+	 * <p> Method: requestSearchSuggestions() </p>
+	 *
+	 * <p> Description: Requests three search suggestions on a background thread
+	 * using only lessons owned by the active contributor. </p>
+	 *
+	 * @param query current contributor search text
+	 *
+	 */
+	protected static void requestSearchSuggestions(String query) {
+
+		// Marks this request as the newest suggestion request
+		final int requestId = ++suggestionRequestId;
+		final String author = ViewContributorHome.theUser == null
+				? "" : ViewContributorHome.theUser.getUserName();
+
+		// Reads only the active contributor's lessons on the JavaFX thread
+		LessonsLearnedList lessons =
+				ModelContributorHome.getAllLessonsForContributor(author);
+		final List<String> lessonSummaries =
+				ModelContributorHome.getLessonSummaries(lessons);
+
+		// Shows a loading message while the service is working
+		ViewContributorHome.showSuggestionsLoading();
+
+		Thread worker = new Thread(() -> {
+
+			// Requests suggestions without blocking the JavaFX thread
+			List<String> terms =
+					SearchSuggestionService.suggest(query, lessonSummaries);
+
+			// Displays only the newest suggestion response
+			Platform.runLater(() -> {
+				if (requestId == suggestionRequestId) {
+					ViewContributorHome.displaySuggestions(terms);
+				}
+			});
+		}, "contributor-search-suggestions");
+
+		worker.setDaemon(true);
+		worker.start();
+	}
 
     /**********
      * <p> Method: handleReadSingleLesson() </p>

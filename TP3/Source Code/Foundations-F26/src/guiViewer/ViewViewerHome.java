@@ -1,5 +1,7 @@
 package guiViewer;
 
+import java.util.List;
+
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
@@ -47,8 +49,8 @@ import javafx.stage.Stage;
  * @author Krithik Duraisamy
  *
  * @version 1.0 2026-11-14 Initial Viewer Home page version
- * @version 1.1 2026-11-25 Added published lesson search and details interface
- * @version 1.2 2026-11-29 Updated browsing labels and conditional Clear button
+	 * @version 1.1 2026-11-25 Added published lesson search and details interface
+	 * @version 1.2 2026-11-29 Updated browsing labels and conditional Clear button
  *
  */
 
@@ -67,6 +69,9 @@ public class ViewViewerHome {
 	private static final String SECONDARY_TEXT = "#65736B";
 	private static final String BORDER_COLOR = "#CAD7D0";
 
+	// Sizes each card so six lessons appear before the list begins scrolling
+	private static final double LESSON_CARD_HEIGHT = 42;
+
 	// Displays the Viewer page heading and personalized welcome message
 	protected static Label label_PageTitle = new Label("Viewer Workspace");
 	protected static Label label_Welcome = new Label();
@@ -84,6 +89,8 @@ public class ViewViewerHome {
 	// Runs or clears the current published lesson search
 	private static Button button_Search = new Button("Search");
 	private static Button button_Clear = new Button("Clear");
+	private static Label label_Suggestions = new Label("Try:");
+	private static HBox box_Suggestions = new HBox(8);
 
 	// Provides the white cards behind the search and lesson results
 	private static Pane pane_SearchCard = new Pane();
@@ -209,6 +216,7 @@ public class ViewViewerHome {
 				textfield_Search,
 				button_Search,
 				button_Clear,
+				box_Suggestions,
 				scroll_Lessons);
 	}
 
@@ -268,6 +276,14 @@ public class ViewViewerHome {
 		styleSecondaryButton(button_Clear);
 		button_Clear.setOnAction((_) -> ControllerViewerHome.clearSearch());
 
+		// Configures the row of AI-recommended search terms
+		label_Suggestions.setFont(Font.font("Helvetica", 11));
+		label_Suggestions.setStyle("-fx-text-fill: " + SECONDARY_TEXT + ";");
+		box_Suggestions.setAlignment(Pos.CENTER_LEFT);
+		box_Suggestions.setLayoutX(38);
+		box_Suggestions.setLayoutY(193);
+		box_Suggestions.getChildren().setAll(label_Suggestions);
+
 		// Positions the heading above the published lesson collection
 		setupLabelUI(
 				label_ResultsHeading,
@@ -286,7 +302,7 @@ public class ViewViewerHome {
 		styleSurfaceCard(pane_ResultsCard);
 
 		// Arranges published lesson cards with consistent spacing
-		box_Lessons.setPadding(new Insets(14));
+		box_Lessons.setPadding(new Insets(8));
 		box_Lessons.setFillWidth(true);
 		box_Lessons.setStyle("-fx-background-color: " + SURFACE_COLOR + ";");
 
@@ -295,8 +311,10 @@ public class ViewViewerHome {
 		scroll_Lessons.setLayoutY(260);
 		scroll_Lessons.setPrefSize(750, 315);
 		scroll_Lessons.setFitToWidth(true);
+		scroll_Lessons.setFitToHeight(false);
 		scroll_Lessons.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 		scroll_Lessons.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+		scroll_Lessons.setPannable(true);
 		scroll_Lessons.setStyle(
 				"-fx-background-color: transparent;"
 				+ "-fx-background: transparent;"
@@ -524,6 +542,54 @@ public class ViewViewerHome {
 
 	/******
 	 *
+	 * <p> Method: showSuggestionsLoading() </p>
+	 *
+	 * <p> Description: Replaces the suggestion chips with a loading message while
+	 * the shared AI service is working. </p>
+	 *
+	 */
+	protected static void showSuggestionsLoading() {
+		label_Suggestions.setText("Finding suggestions...");
+		box_Suggestions.getChildren().setAll(label_Suggestions);
+	}
+
+	/******
+	 *
+	 * <p> Method: displaySuggestions() </p>
+	 *
+	 * <p> Description: Displays clickable suggested search terms. Selecting a
+	 * term fills the search field and searches published lessons. </p>
+	 *
+	 * @param terms suggested search terms displayed to the Viewer
+	 *
+	 */
+	protected static void displaySuggestions(List<String> terms) {
+		label_Suggestions.setText("Try:");
+		box_Suggestions.getChildren().setAll(label_Suggestions);
+
+		for (String term : terms) {
+			Button chip = new Button(term);
+			chip.setFont(Font.font("Helvetica", 10));
+			chip.setMinHeight(22);
+			chip.setPrefHeight(22);
+			chip.setStyle(
+					"-fx-background-color: " + SURFACE_COLOR + ";"
+					+ "-fx-text-fill: " + PRIMARY_TEXT + ";"
+					+ "-fx-border-color: " + BORDER_COLOR + ";"
+					+ "-fx-border-radius: 8;"
+					+ "-fx-background-radius: 8;"
+					+ "-fx-padding: 2 10 2 10;"
+					+ "-fx-cursor: hand;");
+			chip.setOnAction((_) -> {
+				textfield_Search.setText(term);
+				ControllerViewerHome.performSearch(term);
+			});
+			box_Suggestions.getChildren().add(chip);
+		}
+	}
+
+	/******
+	 *
 	 * <p> Method: populateLessonCards() </p>
 	 *
 	 * <p> Description: Replaces the current result collection with clickable
@@ -601,10 +667,12 @@ public class ViewViewerHome {
 				+ "-fx-font-size: 11;");
 
 		// Groups the lesson title and supporting information into one card
-		VBox card = new VBox(5, titleLabel, detailsLabel);
-		card.setPadding(new Insets(13, 15, 13, 15));
+		VBox card = new VBox(2, titleLabel, detailsLabel);
+		card.setPadding(new Insets(4, 12, 4, 12));
 		card.setMaxWidth(Double.MAX_VALUE);
-		card.setMinHeight(68);
+		card.setMinHeight(LESSON_CARD_HEIGHT);
+		card.setPrefHeight(LESSON_CARD_HEIGHT);
+		card.setMaxHeight(LESSON_CARD_HEIGHT);
 
 		// Defines the normal and hover appearances for the lesson card
 		String normalStyle =

@@ -82,6 +82,34 @@ public class ModelContributorHome {
 	}
 
 	/******
+	 *
+	 * <p> Method: getLessonSummaries() </p>
+	 *
+	 * <p> Description: Builds a title and category summary for each lesson owned
+	 * by the active contributor so suggestions do not expose another user's work. </p>
+	 *
+	 * @param lessons contributor-owned lessons being summarized
+	 * @return one summary string for each contributor-owned lesson
+	 *
+	 */
+	protected static List<String> getLessonSummaries(LessonsLearnedList lessons) {
+
+		// Stores the contributor lesson summaries shared with the suggestion service
+		List<String> summaries = new ArrayList<>();
+
+		if (lessons == null) {
+			return summaries;
+		}
+
+		// Combines each contributor-owned lesson title and category
+		for (LessonsLearned lesson : lessons.getLessons()) {
+			summaries.add(lesson.getTitle() + " (" + lesson.getCategory() + ")");
+		}
+
+		return summaries;
+	}
+
+	/******
 	 * 
 	 * <p> Method: getLessonById() </p>
 	 * 

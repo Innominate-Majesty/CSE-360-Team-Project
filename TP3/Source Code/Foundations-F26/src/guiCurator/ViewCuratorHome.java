@@ -56,10 +56,10 @@ import javafx.scene.layout.HBox;
  * 
  * @version 2.3			2026-11-17 Added the lesson publication interface
  * @version 2.4			2026-11-27 Added lesson search and AI search suggestions
- * @version 2.5			2026-11-28 Refined lesson list and action layout
- * @version 2.6			2026-11-29 Reorganized search and lesson review controls
- *  
- */
+	 * @version 2.5			2026-11-28 Refined lesson list and action layout
+	 * @version 2.6			2026-11-29 Reorganized search and lesson review controls
+	 *
+	 */
 
 public class ViewCuratorHome {
 	
@@ -94,6 +94,10 @@ public class ViewCuratorHome {
 
 	// Defines the subtle border color
 	private static final String BORDER_COLOR = "#CAD7D0";
+
+	// Sizes the review area to show six lesson cards before scrolling
+	private static final double LESSON_LIST_HEIGHT = 334;
+	private static final double LESSON_CARD_HEIGHT = 45;
 
 
 	// These are the widget attributes for the GUI. There are 3 areas for this GUI.
@@ -373,9 +377,20 @@ public class ViewCuratorHome {
 		// Creates the scrollable white card containing the lesson collection
 		scroll_Lessons.setLayoutX(30);
 		scroll_Lessons.setLayoutY(240);
-		scroll_Lessons.setPrefSize(740, 220);
+		scroll_Lessons.setPrefSize(740, LESSON_LIST_HEIGHT);
 		scroll_Lessons.setFitToWidth(true);
-		scroll_Lessons.setFitToHeight(true);
+
+		// Allows the lesson collection to grow beyond the visible card height
+		scroll_Lessons.setFitToHeight(false);
+
+		// Shows a vertical scrollbar only when the lesson cards exceed the viewport
+		scroll_Lessons.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+		// Prevents horizontal scrolling because lesson cards fit the available width
+		scroll_Lessons.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
+		// Allows trackpad and mouse-drag scrolling within the lesson collection
+		scroll_Lessons.setPannable(true);
 		scroll_Lessons.setStyle(
 				"-fx-background-color: " + SURFACE_COLOR + ";"
 				+ "-fx-border-color: " + BORDER_COLOR + ";"
@@ -396,8 +411,8 @@ public class ViewCuratorHome {
 		lessonsClip.heightProperty().bind(scroll_Lessons.heightProperty());
 		scroll_Lessons.setClip(lessonsClip);
 
-		// Displays selection, success, and error information below the list
-		setupLabelUI(label_Status, "Helvetica", 11, 740, Pos.BASELINE_LEFT, 32, 472);
+		// Displays selection, success, and error information below the expanded list
+		setupLabelUI(label_Status, "Helvetica", 11, 740, Pos.BASELINE_LEFT, 32, 580);
 		label_Status.setStyle("-fx-text-fill: " + SECONDARY_TEXT + ";");
 		
 		
@@ -531,17 +546,44 @@ public class ViewCuratorHome {
 	 */
 	private static Button createLessonCard(LessonsLearned lesson) {
 
-		// Creates the card text using the lesson's review information
+		// Creates the lesson title as the bold card heading
+		Label titleLabel = new Label(lesson.getTitle());
+		titleLabel.setMaxWidth(Double.MAX_VALUE);
+		titleLabel.setStyle(
+				"-fx-text-fill: " + PRIMARY_TEXT + ";"
+				+ "-fx-font-family: 'Helvetica';"
+				+ "-fx-font-size: 13;"
+				+ "-fx-font-weight: bold;");
+
+		// Creates the normal-weight review information beneath the title
 		String publicationStatus = lesson.isPublished() ? "Published" : "Unpublished";
-		Button lessonCard = new Button(
-				lesson.getTitle()
-				+ "\nBy " + lesson.getAuthor()
-				+ "  •  " + lesson.getCategory()
+		String author = lesson.getAuthor() == null
+				? "Unknown author" : lesson.getAuthor();
+		String category = lesson.getCategory() == null
+				|| lesson.getCategory().isBlank()
+					? "Uncategorized" : lesson.getCategory();
+		Label detailsLabel = new Label(
+				"Lesson ID " + lesson.getLessonId()
+				+ "  •  By " + author
+				+ "  •  " + category
 				+ "  •  " + publicationStatus);
+		detailsLabel.setMaxWidth(Double.MAX_VALUE);
+		detailsLabel.setStyle(
+				"-fx-text-fill: " + SECONDARY_TEXT + ";"
+				+ "-fx-font-family: 'Helvetica';"
+				+ "-fx-font-size: 11;");
+
+		// Uses a two-line graphic so only the title is bold
+		VBox cardContent = new VBox(2, titleLabel, detailsLabel);
+		cardContent.setMaxWidth(Double.MAX_VALUE);
+		Button lessonCard = new Button();
+		lessonCard.setGraphic(cardContent);
 
 		// Allows the card to fill the available list width
 		lessonCard.setMaxWidth(Double.MAX_VALUE);
-		lessonCard.setMinHeight(58);
+		lessonCard.setMinHeight(LESSON_CARD_HEIGHT);
+		lessonCard.setPrefHeight(LESSON_CARD_HEIGHT);
+		lessonCard.setMaxHeight(LESSON_CARD_HEIGHT);
 		lessonCard.setAlignment(Pos.CENTER_LEFT);
 		applyLessonCardStyle(lessonCard, false);
 
@@ -654,7 +696,7 @@ public class ViewCuratorHome {
 				+ "-fx-border-radius: 8;"
 				+ "-fx-font-family: 'Helvetica';"
 				+ "-fx-font-size: 12;"
-				+ "-fx-padding: 9 12 9 12;"
+				+ "-fx-padding: 7 12 7 12;"
 				+ "-fx-cursor: hand;";
 	}
 

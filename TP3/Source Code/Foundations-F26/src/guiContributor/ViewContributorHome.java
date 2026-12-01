@@ -1,5 +1,6 @@
 package guiContributor;
 
+import java.util.List;
 import java.util.Set;
 
 import entityClasses.LessonsLearned;
@@ -55,8 +56,8 @@ import javafx.stage.Stage;
  * @version 1.0         2025-08-20 Initial version
  * @version 2.0         2026-10-04 Added Contributor role commands
  * @version 2.1         2026-10-12 Updated Contributor Home Page UI
- * @version 2.2         2026-10-22 Added dynamic window resizing
- * @version 2.3         2026-10-23 Updated class after refactoring
+	 * @version 2.2         2026-10-22 Added dynamic window resizing
+	 * @version 2.3         2026-10-23 Updated class after refactoring
  *  
  */
 
@@ -93,6 +94,10 @@ public class ViewContributorHome {
 
 	// Defines the subtle border color around fields and cards
 	private static final String BORDER_COLOR = "#CAD7D0";
+
+	// Sizes the default lesson collection to show six cards before scrolling
+	private static final double LESSON_LIST_HEIGHT = 306;
+	private static final double LESSON_CARD_HEIGHT = 42;
 
 	// Defines the soft sage background used when secondary controls are hovered
 	private static final String HOVER_BACKGROUND = "#E2EBE6";
@@ -201,6 +206,10 @@ public class ViewContributorHome {
 	
 	// Clears all text fields for new inputs
 	protected static Button button_ClearSearch = new Button("Clear Search");
+
+	// Displays AI-recommended terms beneath the contributor search field
+	private static Label label_Suggestions = new Label("Try:");
+	private static HBox box_Suggestions = new HBox(8);
 		
 	// Output area for records, status updates, and test-case error messages
 	protected static TextArea textarea_Display = new TextArea();
@@ -309,6 +318,9 @@ public class ViewContributorHome {
 
 		// Displays My Lessons as the contributor's default landing view
 		showMyLessons();
+
+		// Loads initial suggestions using only the contributor's lessons
+		ControllerContributorHome.requestSearchSuggestions("");
 				
 		// Set the title for the window, display the page, and wait for the Admin to do something
 		theStage.setTitle("CSE 360 Foundations: Contributor Home Page");
@@ -511,7 +523,18 @@ public class ViewContributorHome {
 		styleSecondaryButton(button_ClearSearch);
 
 		// Clears text fields
-		button_ClearSearch.setOnAction((_) -> clearSearchFields());
+		button_ClearSearch.setOnAction((_) -> {
+			clearSearchFields();
+			ControllerContributorHome.requestSearchSuggestions("");
+		});
+
+		// Configures the row of AI-recommended search terms
+		label_Suggestions.setFont(Font.font("Helvetica", 11));
+		label_Suggestions.setStyle("-fx-text-fill: " + SECONDARY_TEXT + ";");
+		box_Suggestions.setAlignment(Pos.CENTER_LEFT);
+		box_Suggestions.setLayoutX(38);
+		box_Suggestions.setLayoutY(193);
+		box_Suggestions.getChildren().setAll(label_Suggestions);
 
 		// Changes the original filter button text to Search
 		button_FilterCategory.setText("Search");
@@ -565,10 +588,14 @@ public class ViewContributorHome {
 		scroll_MyLessons.setLayoutY(266);
 
 		// Sizes the scrollable lesson-card results
-		scroll_MyLessons.setPrefSize(width - 40, 302);
+		scroll_MyLessons.setPrefSize(width - 40, LESSON_LIST_HEIGHT);
 
 		// Makes lesson cards expand to the available results width
 		scroll_MyLessons.setFitToWidth(true);
+		scroll_MyLessons.setFitToHeight(false);
+		scroll_MyLessons.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+		scroll_MyLessons.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+		scroll_MyLessons.setPannable(true);
 
 		// Hides the lesson-card results until they are populated
 		scroll_MyLessons.setVisible(false);
@@ -584,7 +611,7 @@ public class ViewContributorHome {
 				+ "-fx-border-width: 1;"
 				+ "-fx-border-radius: 10;"
 				+ "-fx-background-radius: 10;"
-				+ "-fx-padding: 10;");
+				+ "-fx-padding: 0;");
 
 		// Adds spacing inside the lesson-card collection
 		box_MyLessons.setPadding(new Insets(4));
@@ -660,6 +687,7 @@ public class ViewContributorHome {
 				textfield_FilterCategory,
 				button_AdvancedSearch,
 				button_ClearSearch,
+				box_Suggestions,
 
 				// Adds the advanced-search controls
 				label_LessonId,
@@ -826,7 +854,7 @@ public class ViewContributorHome {
 		scroll_MyLessons.setPrefHeight(
 				visible
 						? (showingSearchResults ? 93 : 143)
-						: (showingSearchResults ? 252 : 302));
+						: (showingSearchResults ? 252 : LESSON_LIST_HEIGHT));
 
 		// Keeps the Back button aligned near the bottom of the page
 		button_BackToLessons.setLayoutY(526);
@@ -913,55 +941,81 @@ public class ViewContributorHome {
 
 		// Sizes the results based on whether advanced search is expanded
 		scroll_MyLessons.setPrefHeight(
-				pane_LessonCard.isVisible() ? 143 : 302);
+				pane_LessonCard.isVisible() ? 143 : LESSON_LIST_HEIGHT);
 
 		// Hides Back while displaying the default My Lessons view
 		button_BackToLessons.setVisible(false);
 
 		// Creates one clickable title card for each lesson
 		for (LessonsLearned lesson : lessons.getLessons()) {
-
-			// Creates the lesson-title card
-			Label title = new Label(lesson.getTitle());
-
-			// Allows the card to fill the available results width
-			title.setMaxWidth(Double.MAX_VALUE);
-
-			// Defines the card's normal appearance
-			String base =
-					"-fx-background-color: " + SURFACE_COLOR + ";"
-					+ "-fx-text-fill: " + PRIMARY_TEXT + ";"
-					+ "-fx-border-color: " + BORDER_COLOR + ";"
-					+ "-fx-border-width: 1;"
-					+ "-fx-border-radius: 8;"
-					+ "-fx-background-radius: 8;"
-					+ "-fx-padding: 13 15 13 15;"
-					+ "-fx-font-family: 'Helvetica';"
-					+ "-fx-font-size: 14;"
-					+ "-fx-font-weight: bold;"
-					+ "-fx-cursor: hand;";
-
-			// Defines the soft sage hover appearance
-			String hover = base.replace(
-					"-fx-background-color: " + SURFACE_COLOR,
-					"-fx-background-color: " + HOVER_BACKGROUND);
-
-			// Applies the normal card appearance
-			title.setStyle(base);
-
-			// Applies the hover appearance when the pointer enters
-			title.setOnMouseEntered((_) -> title.setStyle(hover));
-
-			// Restores the normal appearance when the pointer exits
-			title.setOnMouseExited((_) -> title.setStyle(base));
-
-			// Opens the selected lesson in the Lesson Details popup
-			title.setOnMouseClicked((_) ->
-					ControllerContributorHome.handleOpenLessonDetails(lesson));
-
-			// Adds the completed title card to the results
-			box_MyLessons.getChildren().add(title);
+			box_MyLessons.getChildren().add(createLessonCard(lesson));
 		}
+	}
+
+	/******
+	 *
+	 * <p> Method: createLessonCard() </p>
+	 *
+	 * <p> Description: Creates a clickable contributor lesson card with a bold
+	 * title and normal-weight Lesson ID and category information. </p>
+	 *
+	 * @param lesson contributor-owned lesson represented by the card
+	 * @return clickable card for the specified lesson
+	 *
+	 */
+	private static VBox createLessonCard(LessonsLearned lesson) {
+
+		// Displays the lesson title as the card heading
+		Label titleLabel = new Label(lesson.getTitle());
+		titleLabel.setMaxWidth(Double.MAX_VALUE);
+		titleLabel.setStyle(
+				"-fx-text-fill: " + PRIMARY_TEXT + ";"
+				+ "-fx-font-family: 'Helvetica';"
+				+ "-fx-font-size: 13;"
+				+ "-fx-font-weight: bold;");
+
+		// Uses a clear fallback when an older lesson has no saved category
+		String category = lesson.getCategory() == null
+				|| lesson.getCategory().isBlank()
+					? "Uncategorized"
+					: lesson.getCategory();
+
+		// Displays the supporting lesson information in normal-weight text
+		Label detailsLabel = new Label(
+				"Lesson ID " + lesson.getLessonId() + "  •  " + category);
+		detailsLabel.setMaxWidth(Double.MAX_VALUE);
+		detailsLabel.setStyle(
+				"-fx-text-fill: " + SECONDARY_TEXT + ";"
+				+ "-fx-font-family: 'Helvetica';"
+				+ "-fx-font-size: 11;");
+
+		// Groups the title and supporting information into one card
+		VBox card = new VBox(2, titleLabel, detailsLabel);
+		card.setPadding(new Insets(4, 12, 4, 12));
+		card.setMaxWidth(Double.MAX_VALUE);
+		card.setMinHeight(LESSON_CARD_HEIGHT);
+		card.setPrefHeight(LESSON_CARD_HEIGHT);
+		card.setMaxHeight(LESSON_CARD_HEIGHT);
+
+		// Defines the card's normal and hover appearances
+		String base =
+				"-fx-background-color: " + SURFACE_COLOR + ";"
+				+ "-fx-border-color: " + BORDER_COLOR + ";"
+				+ "-fx-border-width: 1;"
+				+ "-fx-border-radius: 8;"
+				+ "-fx-background-radius: 8;"
+				+ "-fx-cursor: hand;";
+		String hover = base
+				+ "-fx-background-color: " + HOVER_BACKGROUND + ";";
+
+		// Connects the card appearance and Lesson Details action
+		card.setStyle(base);
+		card.setOnMouseEntered((_) -> card.setStyle(hover));
+		card.setOnMouseExited((_) -> card.setStyle(base));
+		card.setOnMouseClicked((_) ->
+				ControllerContributorHome.handleOpenLessonDetails(lesson));
+
+		return card;
 	}
 
 	/******
@@ -1128,8 +1182,12 @@ public class ViewContributorHome {
 		// Checks whether the user entered anything
 		if (query.isEmpty()) {
 			textarea_Display.setText("Enter a lesson title or keyword to search");
+			ControllerContributorHome.requestSearchSuggestions("");
 			return;
 		}
+
+		// Updates the suggested searches using the contributor's current query
+		ControllerContributorHome.requestSearchSuggestions(query);
 
 		// Retrieves lessons matching the entered title or keyword
 		LessonsLearnedList matches = ModelContributorHome.searchLessons(
@@ -1143,6 +1201,54 @@ public class ViewContributorHome {
 		} else {
 			// Displays the matching lessons
 			displaySearchResults(matches);
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: showSuggestionsLoading() </p>
+	 *
+	 * <p> Description: Replaces the suggestion chips with a loading message while
+	 * the shared AI service is working. </p>
+	 *
+	 */
+	protected static void showSuggestionsLoading() {
+		label_Suggestions.setText("Finding suggestions...");
+		box_Suggestions.getChildren().setAll(label_Suggestions);
+	}
+
+	/******
+	 *
+	 * <p> Method: displaySuggestions() </p>
+	 *
+	 * <p> Description: Displays clickable suggested search terms. Selecting a
+	 * term fills the main search field and searches the contributor's lessons. </p>
+	 *
+	 * @param terms suggested search terms displayed to the contributor
+	 *
+	 */
+	protected static void displaySuggestions(List<String> terms) {
+		label_Suggestions.setText("Try:");
+		box_Suggestions.getChildren().setAll(label_Suggestions);
+
+		for (String term : terms) {
+			Button chip = new Button(term);
+			chip.setFont(Font.font("Helvetica", 10));
+			chip.setMinHeight(22);
+			chip.setPrefHeight(22);
+			chip.setStyle(
+					"-fx-background-color: " + SURFACE_COLOR + ";"
+					+ "-fx-text-fill: " + PRIMARY_TEXT + ";"
+					+ "-fx-border-color: " + BORDER_COLOR + ";"
+					+ "-fx-border-radius: 8;"
+					+ "-fx-background-radius: 8;"
+					+ "-fx-padding: 2 10 2 10;"
+					+ "-fx-cursor: hand;");
+			chip.setOnAction((_) -> {
+				textfield_FilterCategory.setText(term);
+				performQuickSearch();
+			});
+			box_Suggestions.getChildren().add(chip);
 		}
 	}
 
