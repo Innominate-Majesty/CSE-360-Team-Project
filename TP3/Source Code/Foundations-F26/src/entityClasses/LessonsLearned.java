@@ -158,16 +158,22 @@ public class LessonsLearned {
 	 * @param howItWasDone specifies how the experience was completed
 	 * @param teamEffort specifies the team effort used during the experience
 	 * @param isLocked specifies whether the lesson is locked
+	 * @param titleLocked specifies whether the title is locked
 	 * @param published specifies whether Viewers can see the lesson
 	 *
 	 */
 	public LessonsLearned(int lessonId, String title, String category,
 			String author, String problemDescription, String solution,
 			double timeSpentHours, String whatWasDone, String howItWasDone,
-			String teamEffort, boolean isLocked, boolean published) {
+			String teamEffort, boolean isLocked, boolean titleLocked, boolean categoryLocked,
+			boolean problemLocked, boolean solutionLocked, boolean published) {
 
 		this(lessonId, title, category, author, problemDescription, solution,
 				timeSpentHours, whatWasDone, howItWasDone, teamEffort, isLocked);
+		this.titleLocked = titleLocked;
+		this.categoryLocked = categoryLocked;
+		this.problemDescriptionLocked = problemLocked;
+		this.solutionLocked = solutionLocked;
 		this.published = published;
 	}
 	
