@@ -2,6 +2,8 @@ package guiCuratorFunctions;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 
 import org.junit.jupiter.api.AfterAll;
@@ -16,6 +18,7 @@ import entityClasses.LessonsLearned;
 import entityClasses.LessonsLearnedList;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
+import applicationMain.FoundationsMain;
 import database.Database;
 
 @TestInstance(Lifecycle.PER_CLASS)
@@ -34,6 +37,15 @@ class LockUnlockTest {
 	Experience testExperience = new Experience();
 	int testExpId = -1;
 
+	// The lock actions save through the application's shared database, which is
+	// only connected when the JavaFX application starts. The tests connect it to
+	// this separate folder so they never touch the regular TP3 data.
+	private static final Path TEST_HOME =
+			Path.of("target", "lockunlock-test-home").toAbsolutePath();
+
+	// Restored after the tests so later code sees the original home folder
+	private String originalUserHome;
+
 	
 	/******
 	 * <p> Setup: setUp1() </p>
@@ -44,6 +56,13 @@ class LockUnlockTest {
 	 */
 	@BeforeAll
 	void setUp1() throws Exception {
+		// H2 places "~/FoundationDatabaseTP3" in user.home, so pointing user.home at
+		// the test folder keeps the shared connection away from the real database
+		originalUserHome = System.getProperty("user.home");
+		Files.createDirectories(TEST_HOME);
+		System.setProperty("user.home", TEST_HOME.toString());
+		FoundationsMain.database.connectToDatabase();
+
 		// Connect to the in-memory database
 		//theDatabase.connectToDatabase();
 				
@@ -90,6 +109,12 @@ class LockUnlockTest {
 	 */
 	@AfterAll
 	void tearDown1() throws Exception {
+		// Leaves the shared database unconnected again, as it was before the tests
+		FoundationsMain.database.closeConnection();
+		if (originalUserHome != null) {
+			System.setProperty("user.home", originalUserHome);
+		}
+
 		//theDatabase.deleteLesson(testId);
 	}
 	

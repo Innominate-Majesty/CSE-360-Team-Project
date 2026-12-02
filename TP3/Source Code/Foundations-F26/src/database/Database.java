@@ -1221,11 +1221,37 @@ public class Database {
 			stmt.execute("ALTER TABLE lessons_learned "
 					+ "ADD COLUMN IF NOT EXISTS statsVisible "
 					+ "BOOLEAN DEFAULT FALSE NOT NULL");
+
+			// IF NOT EXISTS lets databases created before tags existed keep working;
+			// their lessons start untagged and the Curator page tags them with AI
+			stmt.execute("ALTER TABLE lessons_learned "
+					+ "ADD COLUMN IF NOT EXISTS tag "
+					+ "VARCHAR(40) DEFAULT '' NOT NULL");
 		} catch (java.sql.SQLException e) {
 			System.err.println("Error initializing lessons_learned table: " + e.getMessage());
 		}
 	}
 	
+	/******
+	 *
+	 * <p> Method: withTag() </p>
+	 *
+	 * <p> Description: Copies the stored tag from a lessons_learned record onto a
+	 * lesson that was just built from the same record. </p>
+	 *
+	 * @param lesson specifies the lesson built from the current record
+	 * @param record specifies the result set positioned on that record
+	 * @return the same lesson with its tag set
+	 * @throws SQLException when the tag column cannot be read
+	 *
+	 */
+	private static entityClasses.LessonsLearned withTag(
+			entityClasses.LessonsLearned lesson,
+			ResultSet record) throws SQLException {
+		lesson.setTag(record.getString("tag"));
+		return lesson;
+	}
+
 	/**
 	 * <p> Method: createLesson() </p>
 	 * 
@@ -1236,8 +1262,8 @@ public class Database {
 	 */
 	public boolean createLesson(entityClasses.LessonsLearned lesson) {
 		createLessonsLearnedTable();
-		String sql = "INSERT INTO lessons_learned(title, category, author, problemDescription, solution, timeSpentHours, whatWasDone, howItWasDone, teamEffort, isLocked, titleLocked, categoryLocked, problemLocked, solutionLocked, published) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+		String sql = "INSERT INTO lessons_learned(title, category, author, problemDescription, solution, timeSpentHours, whatWasDone, howItWasDone, teamEffort, isLocked, titleLocked, categoryLocked, problemLocked, solutionLocked, published, tag) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 		try (java.sql.PreparedStatement pstmt = connection.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
 			pstmt.setString(1, lesson.getTitle());
 			pstmt.setString(2, lesson.getCategory());
@@ -1254,6 +1280,7 @@ public class Database {
 			pstmt.setBoolean(13, lesson.isProblemDescriptionLocked());
 			pstmt.setBoolean(14, lesson.isSolutionLocked());
 			pstmt.setBoolean(15, lesson.isPublished());
+			pstmt.setString(16, lesson.getTag());
 			int affected = pstmt.executeUpdate();
 			if (affected > 0) {
 				try (java.sql.ResultSet rs = pstmt.getGeneratedKeys()) {
@@ -1287,7 +1314,7 @@ public class Database {
 			pstmt.setInt(1, lessonId);
 			try (java.sql.ResultSet rs = pstmt.executeQuery()) {
 				if (rs.next()) {
-					return new entityClasses.LessonsLearned(
+					return withTag(new entityClasses.LessonsLearned(
 							rs.getInt("lessonId"),
 							rs.getString("title"),
 							rs.getString("category"),
@@ -1304,7 +1331,7 @@ public class Database {
 							rs.getBoolean("problemLocked"),
 							rs.getBoolean("solutionLocked"),
 							rs.getBoolean("published")
-					);
+					), rs);
 				}
 			}
 		} catch (java.sql.SQLException e) {
@@ -1329,7 +1356,7 @@ public class Database {
 			pstmt.setString(1, author);
 			try (java.sql.ResultSet rs = pstmt.executeQuery()) {
 				while (rs.next()) {
-					list.addLesson(new entityClasses.LessonsLearned(
+					list.addLesson(withTag(new entityClasses.LessonsLearned(
 							rs.getInt("lessonId"),
 							rs.getString("title"),
 							rs.getString("category"),
@@ -1346,7 +1373,7 @@ public class Database {
 							rs.getBoolean("problemLocked"),
 							rs.getBoolean("solutionLocked"),
 							rs.getBoolean("published")
-					));
+					), rs));
 				}
 			}
 		} catch (java.sql.SQLException e) {
@@ -1376,7 +1403,7 @@ public class Database {
 			pstmt.setString(2, author);
 			try (java.sql.ResultSet rs = pstmt.executeQuery()) {
 				while (rs.next()) {
-					list.addLesson(new entityClasses.LessonsLearned(
+					list.addLesson(withTag(new entityClasses.LessonsLearned(
 							rs.getInt("lessonId"),
 							rs.getString("title"),
 							rs.getString("category"),
@@ -1393,7 +1420,7 @@ public class Database {
 							rs.getBoolean("problemLocked"),
 							rs.getBoolean("solutionLocked"),
 							rs.getBoolean("published")
-					));
+					), rs));
 				}
 			}
 		} catch (java.sql.SQLException e) {
@@ -1430,7 +1457,7 @@ public class Database {
 
 			// Converts every database record into a lesson entity
 			while (results.next()) {
-				list.addLesson(new entityClasses.LessonsLearned(
+				list.addLesson(withTag(new entityClasses.LessonsLearned(
 						results.getInt("lessonId"),
 						results.getString("title"),
 						results.getString("category"),
@@ -1446,7 +1473,7 @@ public class Database {
 						results.getBoolean("categoryLocked"),
 						results.getBoolean("problemLocked"),
 						results.getBoolean("solutionLocked"),
-						results.getBoolean("published")));
+						results.getBoolean("published")), results));
 			}
 		} catch (SQLException exception) {
 			System.err.println("Database lesson review query error: "
@@ -1485,7 +1512,7 @@ public class Database {
 
 			// Converts every published database record into a lesson entity
 			while (results.next()) {
-				list.addLesson(new entityClasses.LessonsLearned(
+				list.addLesson(withTag(new entityClasses.LessonsLearned(
 						results.getInt("lessonId"),
 						results.getString("title"),
 						results.getString("category"),
@@ -1501,7 +1528,7 @@ public class Database {
 						results.getBoolean("categoryLocked"),
 						results.getBoolean("problemLocked"),
 						results.getBoolean("solutionLocked"),
-						results.getBoolean("published")));
+						results.getBoolean("published")), results));
 			}
 		} catch (SQLException exception) {
 			System.err.println("Database published lesson query error: "
@@ -1657,7 +1684,7 @@ public class Database {
 		String sql = "UPDATE lessons_learned SET title = ?, category = ?, problemDescription = ?, "
 				+ "solution = ?, timeSpentHours = ?, whatWasDone = ?, howItWasDone = ?,"
 				+ " teamEffort = ?, titleLocked = ?, categoryLocked = ?, problemLocked = ?,"
-				+ " solutionLocked = ?, WHERE lessonId = ?";
+				+ " solutionLocked = ?, tag = ? WHERE lessonId = ?";
 		try (java.sql.PreparedStatement pstmt = connection.prepareStatement(sql)) {
 			pstmt.setString(1, lesson.getTitle());
 			pstmt.setString(2, lesson.getCategory());
@@ -1671,7 +1698,8 @@ public class Database {
 			pstmt.setBoolean(10, lesson.isCategoryLocked());
 			pstmt.setBoolean(11, lesson.isProblemDescriptionLocked());
 			pstmt.setBoolean(12, lesson.isSolutionLocked());
-			pstmt.setInt(13, lesson.getLessonId());
+			pstmt.setString(13, lesson.getTag());
+			pstmt.setInt(14, lesson.getLessonId());
 			int rows = pstmt.executeUpdate();
 			return rows > 0;
 		} catch (java.sql.SQLException e) {

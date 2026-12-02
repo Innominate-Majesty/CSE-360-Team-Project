@@ -1,10 +1,13 @@
 package guiCurator;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import entityClasses.LessonsLearned;
 import entityClasses.LessonsLearnedList;
 import guiCuratorFunctions.ControllerCuratorFunctions;
 import guiUpdateLesson.ControllerUpdateLesson;
+import aiServices.LessonTagService;
 import aiServices.SearchSuggestionService;
 import javafx.application.Platform;
 
@@ -56,6 +59,15 @@ public class ControllerCuratorHome {
 	// Identifies the newest suggestion request so older replies are ignored
 	private static int suggestionRequestId = 0;
 
+	// Stores the AI-generated tag for each lesson ID
+	private static Map<Integer, String> lessonTags = new HashMap<>();
+
+	// Stores the tag currently selected in the tag dropdown
+	private static String currentTag = ModelCuratorHome.ALL_TAGS;
+
+	// Identifies the newest tag request so older replies are ignored
+	private static int tagRequestId = 0;
+
 	/**
 	 * Default constructor is not used.
 	 */
@@ -72,15 +84,27 @@ public class ControllerCuratorHome {
 	 */
 	protected static void performRefreshLessons() {
 
-		// Loads every lesson, then keeps only the ones matching the current search
+		// Loads every lesson, then keeps only the ones matching the current search and tag
 		LessonsLearnedList allLessons = ModelCuratorHome.getAllLessons();
-		LessonsLearnedList matches = ModelCuratorHome.searchLessons(allLessons, currentQuery);
-		ViewCuratorHome.displayLessons(matches);
+		LessonsLearnedList matches = ModelCuratorHome.filterLessonsByTag(
+				ModelCuratorHome.searchLessons(allLessons, currentQuery),
+				lessonTags,
+				currentTag);
+		ViewCuratorHome.displayLessons(matches, lessonTags);
 
 		if (allLessons.isEmpty()) {
 
 			// The empty message is already displayed inside the lesson list
 			ViewCuratorHome.showStatus("", false);
+
+		} else if (currentQuery.isEmpty() && !currentTag.equals(ModelCuratorHome.ALL_TAGS)) {
+
+			// Without this message an empty or short list would give no hint that a
+			// tag filter is hiding lessons
+			ViewCuratorHome.showStatus(
+					matches.size()
+							+ (matches.size() == 1 ? " lesson is tagged \"" : " lessons are tagged \"")
+							+ currentTag + "\".", false);
 
 		} else if (!currentQuery.isEmpty()) {
 
@@ -169,6 +193,78 @@ public class ControllerCuratorHome {
 		worker.start();
 	}
 	
+	/******
+	 *
+	 * <p> Method: performSelectTag() </p>
+	 *
+	 * <p> Description: Filters the lesson list using the tag selected in the tag
+	 * dropdown. </p>
+	 *
+	 * @param tag specifies the tag selected by the Curator, or null for all tags
+	 *
+	 */
+	protected static void performSelectTag(String tag) {
+		currentTag = tag == null || tag.isBlank() ? ModelCuratorHome.ALL_TAGS : tag;
+		performRefreshLessons();
+	}
+
+	/******
+	 *
+	 * <p> Method: performGenerateTags() </p>
+	 *
+	 * <p> Description: Uses the tag saved with each lesson, and requests a
+	 * one-word tag on a background thread only for lessons that have no saved
+	 * tag, then fills the tag dropdown. The database is read before the thread
+	 * starts because the database connection is shared and must only be used
+	 * from the JavaFX thread. </p>
+	 *
+	 */
+	protected static void performGenerateTags() {
+
+		// Refresh can be clicked again before the AI replies, so each request is
+		// numbered and only the newest reply is allowed to update the dropdown
+		final int requestId = ++tagRequestId;
+
+		// Reads the database here on the JavaFX thread; the worker thread never touches it
+		final List<LessonsLearned> lessons = ModelCuratorHome.getAllLessons().getLessons();
+
+		// Starts with the saved tags and collects the lessons that still need one
+		final Map<Integer, String> savedTags = ModelCuratorHome.getSavedTags(lessons);
+		final List<LessonsLearned> untagged = ModelCuratorHome.getUntaggedLessons(lessons);
+
+		// Shows "Tagging lessons..." while the AI works
+		ViewCuratorHome.showTagsLoading();
+
+		Thread worker = new Thread(() -> {
+
+			// Blocks for up to about a minute, so it must stay off the JavaFX thread
+			Map<Integer, String> tags = new HashMap<>(savedTags);
+			if (!untagged.isEmpty()) {
+				tags.putAll(LessonTagService.generateTags(untagged));
+			}
+
+			// Updates the screen on the JavaFX thread, unless a newer request replaced this one
+			Platform.runLater(() -> {
+				if (requestId == tagRequestId) {
+					lessonTags = tags;
+
+					// A tag can disappear after lessons are edited or deleted; falling back
+					// to All Tags avoids an empty list with no visible reason
+					List<String> options = ModelCuratorHome.getTagOptions(lessonTags);
+					if (!options.contains(currentTag)) {
+						currentTag = ModelCuratorHome.ALL_TAGS;
+					}
+
+					ViewCuratorHome.displayTagOptions(options, currentTag);
+					performRefreshLessons();
+				}
+			});
+		}, "ai-lesson-tags");
+
+		worker.setDaemon(true);
+		worker.start();
+	}
+
 	/******
 	 *
 	 * <p> Method: performSelectLesson() </p>

@@ -6,8 +6,11 @@ import entityClasses.LessonsLearned;
 import entityClasses.ExperiencesList;
 import entityClasses.User;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeSet;
 
 public class ModelCuratorHome {
 
@@ -38,6 +41,9 @@ public class ModelCuratorHome {
 
 	// Provides access to the shared application database
 	private static final Database theDatabase = applicationMain.FoundationsMain.database;
+
+	// Defines the dropdown option that shows lessons with every tag
+	protected static final String ALL_TAGS = "All Tags";
 
 	/******
 	 *
@@ -120,6 +126,100 @@ public class ModelCuratorHome {
 			summaries.add(lesson.getTitle() + " (" + lesson.getCategory() + ")");
 		}
 		return summaries;
+	}
+
+	/******
+	 *
+	 * <p> Method: filterLessonsByTag() </p>
+	 *
+	 * <p> Description: Returns the lessons whose AI-generated tag matches the tag
+	 * selected in the dropdown. A blank tag or "All Tags" returns every lesson. </p>
+	 *
+	 * @param lessons specifies the lessons being filtered
+	 * @param lessonTags specifies the tag assigned to each lesson ID
+	 * @param tag specifies the tag selected by the Curator
+	 * @return the lessons with the selected tag
+	 *
+	 */
+	protected static LessonsLearnedList filterLessonsByTag(
+			LessonsLearnedList lessons,
+			Map<Integer, String> lessonTags,
+			String tag) {
+
+		// Every lesson is shown when no specific tag is selected
+		if (tag == null || tag.isBlank() || tag.equals(ALL_TAGS)) {
+			return lessons;
+		}
+
+		// Keeps only the lessons whose tag matches the selection
+		List<LessonsLearned> matches = new ArrayList<>();
+		for (LessonsLearned lesson : lessons.getLessons()) {
+			if (tag.equalsIgnoreCase(lessonTags.get(lesson.getLessonId()))) {
+				matches.add(lesson);
+			}
+		}
+
+		return new LessonsLearnedList(matches);
+	}
+
+	/******
+	 *
+	 * <p> Method: getSavedTags() </p>
+	 *
+	 * <p> Description: Collects the tag saved with each lesson, keyed by lesson
+	 * ID. Lessons without a saved tag are left out. </p>
+	 *
+	 * @param lessons specifies the lessons being checked
+	 * @return a map from lesson ID to its saved tag
+	 *
+	 */
+	protected static Map<Integer, String> getSavedTags(List<LessonsLearned> lessons) {
+		Map<Integer, String> tags = new HashMap<>();
+		for (LessonsLearned lesson : lessons) {
+			if (!lesson.getTag().isBlank()) {
+				tags.put(lesson.getLessonId(), lesson.getTag());
+			}
+		}
+		return tags;
+	}
+
+	/******
+	 *
+	 * <p> Method: getUntaggedLessons() </p>
+	 *
+	 * <p> Description: Returns the lessons that have no saved tag, so only those
+	 * are sent to the AI. </p>
+	 *
+	 * @param lessons specifies the lessons being checked
+	 * @return the lessons without a saved tag
+	 *
+	 */
+	protected static List<LessonsLearned> getUntaggedLessons(List<LessonsLearned> lessons) {
+		List<LessonsLearned> untagged = new ArrayList<>();
+		for (LessonsLearned lesson : lessons) {
+			if (lesson.getTag().isBlank()) {
+				untagged.add(lesson);
+			}
+		}
+		return untagged;
+	}
+
+	/******
+	 *
+	 * <p> Method: getTagOptions() </p>
+	 *
+	 * <p> Description: Builds the dropdown options: "All Tags" followed by each
+	 * distinct lesson tag in alphabetical order. </p>
+	 *
+	 * @param lessonTags specifies the tag assigned to each lesson ID
+	 * @return the options displayed in the tag dropdown
+	 *
+	 */
+	protected static List<String> getTagOptions(Map<Integer, String> lessonTags) {
+		List<String> options = new ArrayList<>();
+		options.add(ALL_TAGS);
+		options.addAll(new TreeSet<>(lessonTags.values()));
+		return options;
 	}
 
 	/******

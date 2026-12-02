@@ -80,6 +80,11 @@ public class ViewUpdateLesson {
 	private static TextArea howItWasDoneArea;
 	private static TextArea teamEffortArea;
 
+	// Stores the lesson's one-word tag and the button that asks the AI for one
+	private static TextField tagField;
+	private static Button suggestTagBtn;
+	private static Label tagStatusLabel;
+
 	// AI Assistant controls
 	private static ComboBox<String> targetFieldCombo;
 	private static TextField aiNotesField;
@@ -184,6 +189,10 @@ public class ViewUpdateLesson {
 		solutionArea.setText(lesson.getSolution());
 		author.setEditable(false);
 
+		// Creates the optional Tag field, filled with the saved tag
+		tagField = new TextField(lesson.getTag());
+		tagField.setPromptText("Optional: one word, such as Testing or Planning");
+
 		// Creates the Experience controls
 		ComboBox<Integer> experienceId = new ComboBox<>();
 		TextField time = new TextField();
@@ -198,6 +207,7 @@ public class ViewUpdateLesson {
 		styleTextField(categoryField);
 		styleTextField(author);
 		styleTextField(time);
+		styleTextField(tagField);
 		styleComboBox(experienceId);
 		author.setStyle(
 				author.getStyle()
@@ -273,12 +283,35 @@ public class ViewUpdateLesson {
 		addFormRow(grid, "Author", author, 4);
 		addFormRow(grid, "Problem Description", problemArea, 5);
 		addFormRow(grid, "Solution", solutionArea, 6);
-		grid.add(experienceHeading, 0, 7, 2, 1);
-		addFormRow(grid, "Experience ID", experienceId, 8);
-		addFormRow(grid, "Time Spent (hours)", time, 9);
-		addFormRow(grid, "What Was Done", whatWasDoneArea, 10);
-		addFormRow(grid, "How It Was Done", howItWasDoneArea, 11);
-		addFormRow(grid, "Team Effort", teamEffortArea, 12);
+		addFormRow(grid, "Tag (Optional)", tagField, 7);
+		grid.add(experienceHeading, 0, 8, 2, 1);
+		addFormRow(grid, "Experience ID", experienceId, 9);
+		addFormRow(grid, "Time Spent (hours)", time, 10);
+		addFormRow(grid, "What Was Done", whatWasDoneArea, 11);
+		addFormRow(grid, "How It Was Done", howItWasDoneArea, 12);
+		addFormRow(grid, "Team Effort", teamEffortArea, 13);
+
+		// Builds the AI Assistant section with the tag suggestion action
+		Label aiHeading = createSectionLabel("AI ASSISTANT");
+		suggestTagBtn = new Button("Suggest Tag");
+		styleSecondaryButton(suggestTagBtn);
+		tagStatusLabel = new Label("Suggests a value for the optional Tag field.");
+		tagStatusLabel.setWrapText(true);
+		tagStatusLabel.setStyle(
+				"-fx-font-family: 'Helvetica';"
+				+ "-fx-font-size: 11;"
+				+ "-fx-font-weight: bold;"
+				+ "-fx-text-fill: " + ACCENT_COLOR + ";");
+		VBox aiPanel = new VBox(8, suggestTagBtn, tagStatusLabel);
+		aiPanel.setPadding(new Insets(10));
+		aiPanel.setStyle(
+				"-fx-background-color: #E8EFEA;"
+				+ "-fx-border-color: " + BORDER_COLOR + ";"
+				+ "-fx-border-width: 1;"
+				+ "-fx-border-radius: 8;"
+				+ "-fx-background-radius: 8;");
+		grid.add(aiHeading, 0, 14, 2, 1);
+		addFormRow(grid, "AI Workspace", aiPanel, 15);
 
 		// Creates and styles the form actions
 		Button cancel = new Button("Cancel");
@@ -289,7 +322,15 @@ public class ViewUpdateLesson {
 		// Arranges the form actions on the right
 		HBox actions = new HBox(10, cancel, update);
 		actions.setAlignment(Pos.CENTER_RIGHT);
-		grid.add(actions, 1, 13);
+		grid.add(actions, 1, 16);
+
+		// Asks the AI for a one-word tag using the Lesson Details in the form
+		suggestTagBtn.setOnAction((_) -> ControllerUpdateLesson.handleSuggestTag(
+				updateStage,
+				titleField.getText(),
+				categoryField.getText(),
+				problemArea.getText(),
+				solutionArea.getText()));
 
 		// Closes the form and returns to the previous page
 		cancel.setOnAction((_) -> {
@@ -314,6 +355,7 @@ public class ViewUpdateLesson {
 				howItWasDoneArea.getText(),
 				teamEffortArea.getText(),
 				statsVisible,
+				tagField.getText(),
 				onUpdated));
 
 		// Makes the complete form scrollable and displays it
@@ -567,6 +609,46 @@ public class ViewUpdateLesson {
 		if (appendBtn != null) appendBtn.setDisable(loading);
 		if (aiStatusLabel != null) {
 			aiStatusLabel.setText(statusText == null ? "" : statusText);
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: setTagLoadingState() </p>
+	 *
+	 * <p> Description: Disables the Suggest Tag button and shows a working
+	 * status in the AI Assistant section while the AI is choosing a tag. </p>
+	 *
+	 * @param loading true while a tag suggestion is in progress
+	 *
+	 */
+	protected static void setTagLoadingState(boolean loading) {
+		if (suggestTagBtn != null) {
+			suggestTagBtn.setDisable(loading);
+			suggestTagBtn.setText(loading ? "Suggesting..." : "Suggest Tag");
+		}
+		if (tagStatusLabel != null && loading) {
+			tagStatusLabel.setText("Suggesting a tag...");
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: displaySuggestedTag() </p>
+	 *
+	 * <p> Description: Places the suggested tag in the optional Tag field, where
+	 * the user can keep, edit, or clear it before saving. </p>
+	 *
+	 * @param tag one-word tag suggested by the AI or built from the category
+	 *
+	 */
+	protected static void displaySuggestedTag(String tag) {
+		if (tagField != null && tag != null) {
+			tagField.setText(tag);
+		}
+		if (tagStatusLabel != null && tag != null) {
+			tagStatusLabel.setText("Tag \"" + tag + "\" added to the optional Tag field. "
+					+ "Edit or clear it before saving if you like.");
 		}
 	}
 

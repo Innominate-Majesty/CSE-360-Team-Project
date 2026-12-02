@@ -1,5 +1,6 @@
 package guiUpdateLesson;
 
+import aiServices.LessonTagService;
 import entityClasses.Experience;
 import entityClasses.ExperiencesList;
 import entityClasses.LessonsLearned;
@@ -138,6 +139,7 @@ public class ControllerUpdateLesson {
 	 * @param howItWasDone updated description of how the work was completed
 	 * @param teamEffort updated description of the team's effort
 	 * @param statsVisible true when the Curator allows time and effort to be edited
+	 * @param tag optional one-word tag entered or suggested for the lesson
 	 * @param onUpdated operation used to refresh the calling page
 	 *
 	 */
@@ -156,6 +158,7 @@ public class ControllerUpdateLesson {
 			String howItWasDone,
 			String teamEffort,
 			boolean statsVisible,
+			String tag,
 			Runnable onUpdated) {
 
 		// Rejects a missing Lesson before checking update access
@@ -265,6 +268,10 @@ public class ControllerUpdateLesson {
 		lesson.setCategory(cleanCategory);
 		lesson.setProblemDescription(cleanProblem);
 		lesson.setSolution(cleanSolution);
+
+		// Typed tags are cleaned like AI tags so the Curator filter groups them
+		// together; a blank tag clears it because the field is optional
+		lesson.setTag(LessonTagService.toOneWordTag(tag));
 
 		// Persists the updated Lesson Details
 		if (!ModelUpdateLesson.updateLesson(lesson)) {
@@ -393,6 +400,52 @@ public class ControllerUpdateLesson {
 							action,
 							targetField,
 							response.getGeneratedText());
+				}));
+	}
+
+	/******
+	 *
+	 * <p> Method: handleSuggestTag() </p>
+	 *
+	 * <p> Description: Checks that the form has enough text to describe the
+	 * lesson, then requests a one-word tag suggestion in the background and
+	 * places it in the Tag field on the JavaFX Application Thread. </p>
+	 *
+	 * @param formStage window containing the Update Lesson form
+	 * @param title current lesson title text
+	 * @param category current lesson category text
+	 * @param problemDescription current problem description text
+	 * @param solution current solution text
+	 *
+	 */
+	protected static void handleSuggestTag(
+			Stage formStage,
+			String title,
+			String category,
+			String problemDescription,
+			String solution) {
+
+		// Requires some lesson text so the suggestion describes this lesson
+		if (!hasText(title) && !hasText(category)
+				&& !hasText(problemDescription) && !hasText(solution)) {
+			ViewUpdateLesson.showMessage(
+					formStage,
+					"AI Assistant Warning",
+					"Enter a title, category, problem, or solution before suggesting a tag.",
+					true);
+			return;
+		}
+
+		ViewUpdateLesson.setTagLoadingState(true);
+
+		ModelUpdateLesson.requestTagSuggestion(
+				title,
+				category,
+				problemDescription,
+				solution,
+				tag -> Platform.runLater(() -> {
+					ViewUpdateLesson.setTagLoadingState(false);
+					ViewUpdateLesson.displaySuggestedTag(tag);
 				}));
 	}
 

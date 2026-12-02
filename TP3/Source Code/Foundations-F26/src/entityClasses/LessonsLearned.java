@@ -40,6 +40,7 @@ public class LessonsLearned {
 	private boolean solutionLocked;
 	private boolean lessonLocked; 		//Boolean for Locking Lesson
 	private boolean published;			//Whether the lesson is visible to Viewers
+	private String tag = "";			//One-word topic tag used to group lessons
 
 	//Constructors
 	
@@ -637,6 +638,34 @@ public class LessonsLearned {
 	 */
 	public void setPublished(boolean published) {
 		this.published = published;
+	}
+
+	/******
+	 *
+	 * <p> Method: getTag() </p>
+	 *
+	 * <p> Description: Gets the one-word topic tag used to group and filter the
+	 * lesson. </p>
+	 *
+	 * @return the lesson's tag, or an empty string when it has none
+	 *
+	 */
+	public String getTag() {
+		return tag;
+	}
+
+	/******
+	 *
+	 * <p> Method: setTag() </p>
+	 *
+	 * <p> Description: Sets the one-word topic tag used to group and filter the
+	 * lesson. A missing tag is stored as an empty string. </p>
+	 *
+	 * @param tag specifies the lesson's tag
+	 *
+	 */
+	public void setTag(String tag) {
+		this.tag = tag == null ? "" : tag.trim();
 	}
 	
 	//Overrides

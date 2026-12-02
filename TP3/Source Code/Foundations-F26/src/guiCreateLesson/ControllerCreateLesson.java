@@ -1,5 +1,6 @@
 package guiCreateLesson;
 
+import aiServices.LessonTagService;
 import entityClasses.LessonsLearned;
 import guiCreateLesson.ModelCreateLesson.AIAssistAction;
 import javafx.application.Platform;
@@ -58,6 +59,7 @@ public class ControllerCreateLesson {
 	 * @param whatWasDone description of what was completed
 	 * @param howItWasDone description of how the work was completed
 	 * @param teamEffort description of the team's effort
+	 * @param tag optional one-word tag entered or suggested for the lesson
 	 * @param onCreated operation used to refresh the Contributor Home page
 	 *
 	 */
@@ -72,6 +74,7 @@ public class ControllerCreateLesson {
 			String whatWasDone,
 			String howItWasDone,
 			String teamEffort,
+			String tag,
 			Runnable onCreated) {
 
 		// Removes unnecessary outer spacing from the entered values
@@ -138,6 +141,10 @@ public class ControllerCreateLesson {
 					"",
 					"",
 					false);
+
+			// Typed tags are cleaned like AI tags so the Curator filter groups them
+			// together; a blank tag stays empty because the field is optional
+			lesson.setTag(LessonTagService.toOneWordTag(tag));
 		} catch (IllegalArgumentException exception) {
 			ViewCreateLesson.showMessage(
 					formStage,
@@ -270,6 +277,52 @@ public class ControllerCreateLesson {
 							action,
 							targetField,
 							response.getGeneratedText());
+				}));
+	}
+
+	/******
+	 *
+	 * <p> Method: handleSuggestTag() </p>
+	 *
+	 * <p> Description: Checks that the form has enough text to describe the
+	 * lesson, then requests a one-word tag suggestion in the background and
+	 * places it in the Tag field on the JavaFX Application Thread. </p>
+	 *
+	 * @param formStage window containing the Create Lesson form
+	 * @param title current lesson title text
+	 * @param category current lesson category text
+	 * @param problemDescription current problem description text
+	 * @param solution current solution text
+	 *
+	 */
+	protected static void handleSuggestTag(
+			Stage formStage,
+			String title,
+			String category,
+			String problemDescription,
+			String solution) {
+
+		// Requires some lesson text so the suggestion describes this lesson
+		if (!hasText(title) && !hasText(category)
+				&& !hasText(problemDescription) && !hasText(solution)) {
+			ViewCreateLesson.showMessage(
+					formStage,
+					"AI Assistant Warning",
+					"Enter a title, category, problem, or solution before suggesting a tag.",
+					true);
+			return;
+		}
+
+		ViewCreateLesson.setTagLoadingState(true);
+
+		ModelCreateLesson.requestTagSuggestion(
+				title,
+				category,
+				problemDescription,
+				solution,
+				tag -> Platform.runLater(() -> {
+					ViewCreateLesson.setTagLoadingState(false);
+					ViewCreateLesson.displaySuggestedTag(tag);
 				}));
 	}
 

@@ -72,6 +72,10 @@ public class ViewCreateLesson {
 	private static TextArea howItWasDoneArea;
 	private static TextArea teamEffortArea;
 
+	// Stores the lesson's one-word tag and the button that asks the AI for one
+	private static TextField tagField;
+	private static Button suggestTagBtn;
+
 	// AI Assistant controls
 	private static ComboBox<String> targetFieldCombo;
 	private static TextField aiNotesField;
@@ -161,6 +165,10 @@ public class ViewCreateLesson {
 		// Prevents the contributor from changing the Author
 		author.setEditable(false);
 
+		// Creates the optional Tag field; the AI Assistant can suggest a value for it
+		tagField = new TextField();
+		tagField.setPromptText("Optional: one word, such as Testing or Planning");
+
 		// Creates the Experience controls
 		TextField time = new TextField("0");
 		whatWasDoneArea = createTextArea("What was done?", 2);
@@ -175,6 +183,7 @@ public class ViewCreateLesson {
 		styleTextField(categoryField);
 		styleTextField(author);
 		styleTextField(time);
+		styleTextField(tagField);
 
 		// Gives the read-only Author field a distinct appearance
 		author.setStyle(
@@ -190,14 +199,15 @@ public class ViewCreateLesson {
 		addFormRow(grid, "Author", author, 4);
 		addFormRow(grid, "Problem Description", problemArea, 5);
 		addFormRow(grid, "Solution", solutionArea, 6);
-		grid.add(experienceHeading, 0, 7, 2, 1);
-		addFormRow(grid, "Time Spent (hours)", time, 8);
-		addFormRow(grid, "What Was Done", whatWasDoneArea, 9);
-		addFormRow(grid, "How It Was Done", howItWasDoneArea, 10);
-		addFormRow(grid, "Team Effort", teamEffortArea, 11);
+		addFormRow(grid, "Tag (Optional)", tagField, 7);
+		grid.add(experienceHeading, 0, 8, 2, 1);
+		addFormRow(grid, "Time Spent (hours)", time, 9);
+		addFormRow(grid, "What Was Done", whatWasDoneArea, 10);
+		addFormRow(grid, "How It Was Done", howItWasDoneArea, 11);
+		addFormRow(grid, "Team Effort", teamEffortArea, 12);
 
 		// Builds the AI Assistant section
-		grid.add(aiHeading, 0, 12, 2, 1);
+		grid.add(aiHeading, 0, 13, 2, 1);
 
 		targetFieldCombo = new ComboBox<>(FXCollections.observableArrayList(
 				FIELD_TITLE,
@@ -214,17 +224,19 @@ public class ViewCreateLesson {
 				+ "-fx-border-color: " + BORDER_COLOR + ";"
 				+ "-fx-border-radius: 8;"
 				+ "-fx-background-radius: 8;");
-		addFormRow(grid, "Target Field", targetFieldCombo, 13);
+		addFormRow(grid, "Target Field", targetFieldCombo, 14);
 
 		aiNotesField = new TextField();
 		aiNotesField.setPromptText("Optional topic, focus area, or prompt for AI...");
 		styleTextField(aiNotesField);
-		addFormRow(grid, "AI Prompt / Notes", aiNotesField, 14);
+		addFormRow(grid, "AI Prompt / Notes", aiNotesField, 15);
 
 		writeBtn = new Button("Write Draft");
 		brainstormBtn = new Button("Brainstorm");
 		examplesBtn = new Button("Create Examples");
 		improveBtn = new Button("Improve Lesson");
+		suggestTagBtn = new Button("Suggest Tag");
+		styleSecondaryButton(suggestTagBtn);
 		styleSecondaryButton(writeBtn);
 		styleSecondaryButton(brainstormBtn);
 		styleSecondaryButton(examplesBtn);
@@ -240,6 +252,10 @@ public class ViewCreateLesson {
 		HBox aiButtonsRow = new HBox(8, writeBtn, brainstormBtn, examplesBtn, improveBtn);
 		aiButtonsRow.setAlignment(Pos.CENTER_LEFT);
 
+		// Places Suggest Tag on its own row because it fills the Tag field directly
+		HBox tagSuggestionRow = new HBox(8, suggestTagBtn);
+		tagSuggestionRow.setAlignment(Pos.CENTER_LEFT);
+
 		aiSuggestionArea = createTextArea(
 				"AI suggestions appear here. You can edit them directly or apply/append to a field.",
 				3);
@@ -254,7 +270,8 @@ public class ViewCreateLesson {
 		HBox suggestionActions = new HBox(8, applyBtn, appendBtn, clearSuggestionBtn);
 		suggestionActions.setAlignment(Pos.CENTER_RIGHT);
 
-		VBox aiPanel = new VBox(8, aiButtonsRow, aiStatusLabel, aiSuggestionArea, suggestionActions);
+		VBox aiPanel = new VBox(8, aiButtonsRow, tagSuggestionRow, aiStatusLabel,
+				aiSuggestionArea, suggestionActions);
 		aiPanel.setPadding(new Insets(10));
 		aiPanel.setStyle(
 				"-fx-background-color: #E8EFEA;"
@@ -262,7 +279,7 @@ public class ViewCreateLesson {
 				+ "-fx-border-width: 1;"
 				+ "-fx-border-radius: 8;"
 				+ "-fx-background-radius: 8;");
-		addFormRow(grid, "AI Workspace", aiPanel, 15);
+		addFormRow(grid, "AI Workspace", aiPanel, 16);
 
 		// Connects AI Assistant buttons
 		writeBtn.setOnAction((_) -> triggerAIAssist(createStage, AIAssistAction.WRITE));
@@ -274,6 +291,14 @@ public class ViewCreateLesson {
 		appendBtn.setOnAction((_) -> applySuggestionToTarget(true));
 		clearSuggestionBtn.setOnAction((_) -> aiSuggestionArea.clear());
 
+		// Asks the AI for a one-word tag using the Lesson Details entered so far
+		suggestTagBtn.setOnAction((_) -> ControllerCreateLesson.handleSuggestTag(
+				createStage,
+				titleField.getText(),
+				categoryField.getText(),
+				problemArea.getText(),
+				solutionArea.getText()));
+
 		// Creates and styles the form actions
 		Button cancel = new Button("Cancel");
 		Button create = new Button("Create Lesson");
@@ -283,7 +308,7 @@ public class ViewCreateLesson {
 		// Arranges the form actions on the right
 		HBox actions = new HBox(10, cancel, create);
 		actions.setAlignment(Pos.CENTER_RIGHT);
-		grid.add(actions, 1, 16);
+		grid.add(actions, 1, 17);
 
 		// Closes the form without creating records
 		cancel.setOnAction((_) -> createStage.close());
@@ -300,6 +325,7 @@ public class ViewCreateLesson {
 				whatWasDoneArea.getText(),
 				howItWasDoneArea.getText(),
 				teamEffortArea.getText(),
+				tagField.getText(),
 				onCreated));
 
 		// Makes the complete form scrollable
@@ -357,10 +383,51 @@ public class ViewCreateLesson {
 		if (brainstormBtn != null) brainstormBtn.setDisable(loading);
 		if (examplesBtn != null) examplesBtn.setDisable(loading);
 		if (improveBtn != null) improveBtn.setDisable(loading);
+		if (suggestTagBtn != null) suggestTagBtn.setDisable(loading);
 		if (applyBtn != null) applyBtn.setDisable(loading);
 		if (appendBtn != null) appendBtn.setDisable(loading);
 		if (aiStatusLabel != null) {
 			aiStatusLabel.setText(statusText == null ? "" : statusText);
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: setTagLoadingState() </p>
+	 *
+	 * <p> Description: Disables the Suggest Tag button and shows a working
+	 * status in the AI Assistant section while the AI is choosing a tag. </p>
+	 *
+	 * @param loading true while a tag suggestion is in progress
+	 *
+	 */
+	protected static void setTagLoadingState(boolean loading) {
+		if (suggestTagBtn != null) {
+			suggestTagBtn.setDisable(loading);
+			suggestTagBtn.setText(loading ? "Suggesting..." : "Suggest Tag");
+		}
+		if (aiStatusLabel != null && loading) {
+			aiStatusLabel.setText("Suggesting a tag...");
+		}
+	}
+
+	/******
+	 *
+	 * <p> Method: displaySuggestedTag() </p>
+	 *
+	 * <p> Description: Places the suggested tag in the optional Tag field, where
+	 * the contributor can keep, edit, or clear it before saving. </p>
+	 *
+	 * @param tag one-word tag suggested by the AI or built from the category
+	 *
+	 */
+	protected static void displaySuggestedTag(String tag) {
+		if (tagField != null && tag != null) {
+			tagField.setText(tag);
+		}
+		if (aiStatusLabel != null && tag != null) {
+			aiStatusLabel.setText("Tag \"" + tag + "\" added to the optional Tag field. "
+					+ "Edit or clear it before saving if you like.");
 		}
 	}
 

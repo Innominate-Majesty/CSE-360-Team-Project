@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 import aiServices.AIRequest;
 import aiServices.AIResponse;
 import aiServices.AIService;
+import aiServices.LessonTagService;
 import database.Database;
 import entityClasses.Experience;
 import entityClasses.LessonsLearned;
@@ -225,6 +226,38 @@ public class ModelCreateLesson {
 				});
 	}
 	
+	/******
+	 *
+	 * <p> Method: requestTagSuggestion() </p>
+	 *
+	 * <p> Description: Asks LessonTagService for a one-word tag on a background
+	 * thread and delivers the tag to the callback. The callback always receives
+	 * a tag because the service falls back to the category. </p>
+	 *
+	 * @param title current lesson title text
+	 * @param category current lesson category text
+	 * @param problemDescription current problem description text
+	 * @param solution current solution text
+	 * @param onComplete callback receiving the suggested tag
+	 *
+	 */
+	protected static void requestTagSuggestion(
+			String title,
+			String category,
+			String problemDescription,
+			String solution,
+			Consumer<String> onComplete) {
+
+		CompletableFuture
+				.supplyAsync(() -> LessonTagService.suggestTag(
+						title, category, problemDescription, solution), AI_EXECUTOR)
+				.thenAccept(tag -> {
+					if (onComplete != null) {
+						onComplete.accept(tag);
+					}
+				});
+	}
+
 	/******
 	 *
 	 * <p> Method: buildAIRequest() </p>
