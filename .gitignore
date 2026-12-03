@@ -39,6 +39,7 @@ target/
 .env
 .env.*
 !.env.example
+/TP3 Source/Foundations-F26/config.properties
 
 # Local implementation planning notes
 /TP1/list-all-user-accounts-readme.md
