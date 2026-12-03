@@ -1926,7 +1926,7 @@ public class Database {
 	 * 
 	 * <p> Description: Retrieves all experiences associated with a given lesson. </p>
 	 * 
-	 * @param lesson - the lesson ID
+	 * @param lessonId specifies the lesson ID
 	 * @return an ExperiencesList of results
 	 */
 

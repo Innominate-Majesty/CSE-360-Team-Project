@@ -104,7 +104,7 @@ public class ExperienceInsightService {
 	 * <p> Description: Builds the prompt for the analysis request. </p>
 	 *
 	 * @param lesson specifies the lesson to analyze
-	 * @param lessonSummaries specifies "Title (Category)" summaries of existing lessons
+	 * @param experiences specifies the experience records connected to the lesson
 	 * @return the completed AI request
 	 *
 	 */

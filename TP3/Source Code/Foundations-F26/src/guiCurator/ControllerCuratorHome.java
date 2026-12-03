@@ -285,9 +285,7 @@ public class ControllerCuratorHome {
      * <p> Description: Delegates the selected lesson to the Curator Functions MVC
      * package and connects its Update and Delete callbacks. </p>
      * 
-     * @param lesson lesson selected from Contributor Home
-     * 
-     */
+	     */
     protected static void handleOpenCuratorFunctions() {
         LessonsLearned lesson = ViewCuratorHome.getSelectedLesson();
 

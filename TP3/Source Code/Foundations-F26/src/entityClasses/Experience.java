@@ -97,7 +97,7 @@ public class Experience {
     public int getExperienceId() { return experienceId; }
     
     /*****
-     * <p> Method: int getLessonId() </p?
+	     * <p> Method: int getLessonId() </p>
      * 
      * <p> Description: This getter returns the unique ID number of the lesson the experience is
      * associated with. </p>
